@@ -4,7 +4,9 @@
 
 ## 三、基于PyTorch的实现
 
-本示仍将采用MNIST数据集，并假设数据集保存于当前目录的data目录下，请自行复制数据集至当前目录，否则请修改脚本的引用位置。
+本示仍将采用MNIST数据集，并假设数据集保存于当前目录的data目录下，请自行复制数据集至当前目录，否则请修改脚本的引用位置。整体的环境及依赖如下图所示。
+
+![environment](./images/environment.svg)
 
 ### 准备隔离虚拟环境
 
@@ -18,6 +20,8 @@ conda activate pytorch-mnist
 # 2. 安装 NumPy（若需自动下载/读取 MNIST 图像，可按需安装 torchvision）
 pip install torch torchvision
 ```
+
+
 
 快速验证环境与目录准备：
 
@@ -66,9 +70,14 @@ torch: 2.15.0+cu132 | torchvision: 0.29.2+cu132 | cuda: True
 **2. 模型定义模块（`PyTorchMNISTMLP`）**
 
 * **网络结构与参数规模**：继承 `nn.Module`，定义 `fc1(784, 128) -> relu1() -> fc2(128, 64) -> relu2() -> fc3(64, 10)`，总参数量为 `109,386`（`100,480 + 8,256 + 650`），输出未归一化的 `[B, 10]` Logits（不提前接 Softmax）。
+
+  ![pytorch-mlp](./images/pytorch-mlp.svg)
+
 * **`reset_parameters(seed)`**：使用独立 `torch.Generator` 按各层 `fan_in` 执行 He 正态初始化（标准差 $\sqrt{2 / \text{fan\_in}}$）并将偏置置零，对齐纯 NumPy 版本的初始化设定。
+
 * **`count_params()`**：逐层统计 `Linear 1`、`Linear 2`、`Linear 3` 与 `Total` 参数数量，便于核对网络规格。
-* **`forward(x)` 与 `predict(x, device)**`：`forward` 负责前向张量流转；`predict` 使用 `@torch.no_grad()` 自动切 `eval()` 模式、对齐设备并返回 `[N,]` 预测类别索引。
+
+* **`forward(x)` 与 `predict(x, device)`**：forward` 负责前向张量流转；`predict` 使用 `@torch.no_grad()` 自动切 `eval()` 模式、对齐设备并返回 `[N,]` 预测类别索引。
 
 **3. 评估与原子存档工具模块**
 
@@ -97,7 +106,7 @@ conda activate pytorch-mnist
 cd ~/PyTorch_NN_Basics
 
 # 前台运行训练
-python train_mnist_numpy.py
+python train_mnist_pytorch.py
 
 # 若希望后台运行并保存训练日志（适合较长时间观察）
 mkdir -p logs
