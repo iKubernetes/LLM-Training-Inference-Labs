@@ -215,7 +215,7 @@ python -c "import numpy as np; print('NumPy version:', np.__version__)"
 
 ```bash
 conda activate numpy-mnist
-cd ~/mnist_numpy
+cd ~/NN_Basics
 
 # 前台运行训练
 python train_mnist_numpy.py
@@ -410,3 +410,6 @@ python run_resume_check.py
 
 
 ## 三、PyTorch实现
+
+[点击这里](../PyTorch_NN_Basics)
+
