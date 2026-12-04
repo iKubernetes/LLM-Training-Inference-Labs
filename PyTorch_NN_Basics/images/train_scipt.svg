@@ -1,0 +1,198 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 660" width="1160" height="660" style="font-family: -apple-system, BlinkMacSystemFont, &#39;Segoe UI&#39;, Roboto, &#39;Noto Sans CJK SC&#39;, &#39;PingFang SC&#39;, &#39;Microsoft YaHei&#39;, sans-serif; background-color: #ffffff;">
+  <defs>
+    <marker id="arrBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#2563eb" />
+    </marker>
+    <marker id="arrEmerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#059669" />
+    </marker>
+    <marker id="arrAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#d97706" />
+    </marker>
+    <marker id="arrPurple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#7c3aed" />
+    </marker>
+
+    
+    <pattern id="mage-watermark" width="220" height="140" patternUnits="userSpaceOnUse" patternTransform="rotate(-24)">
+      <text x="20" y="55" font-size="22" font-weight="800" fill="#0f172a" fill-opacity="0.06" letter-spacing="3">马哥教育</text>
+      <text x="115" y="120" font-size="22" font-weight="800" fill="#0f172a" fill-opacity="0.06" letter-spacing="3">马哥教育</text>
+    </pattern>
+
+    <clipPath id="outer-clip">
+      <rect x="14" y="14" width="1132" height="632" rx="14" />
+    </clipPath>
+  </defs>
+
+  
+  <rect width="1160" height="660" rx="16" fill="#f8fafc" />
+
+  <g clip-path="url(#outer-clip)">
+    <rect x="14" y="14" width="1132" height="632" rx="14" fill="#ffffff" />
+
+    
+    <rect x="34" y="28" width="1092" height="44" rx="10" fill="#0f172a" />
+    <rect x="46" y="37" width="146" height="26" rx="6" fill="#2563eb" />
+    <text x="119" y="54" text-anchor="middle" font-size="12" font-weight="800" fill="#ffffff">⑤ 脚本入口 (__main__)</text>
+    <text x="208" y="54" font-size="12.5" font-weight="700" fill="#f8fafc">
+      mkdir(./data) → 调用 train_mnist_pytorch(epochs=10, batch_size=128, lr=0.1, val_size=10000, seed=42)
+    </text>
+
+    
+    <rect x="34" y="92" width="530" height="226" rx="12" fill="#f0fdf4" stroke="#86efac" stroke-width="1.8" />
+    <rect x="34" y="92" width="530" height="34" rx="10" fill="#16a34a" />
+    <text x="52" y="114" font-size="14" font-weight="800" fill="#ffffff">① 数据加载与预处理（_has_local_mnist / load_mnist_pytorch）</text>
+
+    
+    <rect x="50" y="138" width="242" height="84" rx="8" fill="#ffffff" stroke="#bbf7d0" stroke-width="1.3" />
+    <text x="62" y="158" font-size="12" font-weight="800" fill="#166534">1. 离线优先 + 兜底自动下载</text>
+    <text x="62" y="177" font-size="11.2" fill="#334155">• 检测 MNIST/raw 或 processed 缓存</text>
+    <text x="62" y="195" font-size="11.2" fill="#334155">• 本地有数据 → download=False 离线读</text>
+    <text x="62" y="213" font-size="11.2" fill="#334155">• 缺失 → torchvision 自动下载到 ./data</text>
+
+    
+    <rect x="306" y="138" width="242" height="84" rx="8" fill="#ffffff" stroke="#bbf7d0" stroke-width="1.3" />
+    <text x="318" y="158" font-size="12" font-weight="800" fill="#166534">2. 张量变换、划分与防泄漏归一化</text>
+    <text x="318" y="177" font-size="11.2" fill="#334155">• 展平 [N, 784] float32 ÷ 255.0</text>
+    <text x="318" y="195" font-size="11.2" fill="#334155">• 划分：Train 5w | Val 1w | Test 1w</text>
+    <text x="318" y="213" font-size="11.2" fill="#334155">• 仅用 Train 算 mean/std 复用至三集</text>
+
+    
+    <rect x="50" y="232" width="498" height="72" rx="8" fill="#dcfce7" stroke="#4ade80" stroke-width="1.2" />
+    <text x="64" y="253" font-size="11.8" font-weight="800" fill="#14532d">输出交付物：</text>
+    <text x="150" y="253" font-size="11.5" font-family="Consolas, monospace" font-weight="700" fill="#15803d">(x_train, y_train), (x_val, y_val), (x_test, y_test), stats</text>
+    <text x="64" y="274" font-size="11.2" fill="#166534">• 封装为 TensorDataset + DataLoader（Train shuffle=True 独立种子；Val/Test shuffle=False）</text>
+    <text x="64" y="292" font-size="11.2" fill="#166534">• stats = {"mean": 0.1310, "std": 0.3085} 随检查点落盘，供独立评估与断点续训严格复用</text>
+
+    
+    <line x1="564" y1="205" x2="590" y2="205" stroke="#2563eb" stroke-width="2.4" marker-end="url(#arrBlue)" />
+
+    
+    <rect x="596" y="92" width="530" height="226" rx="12" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.8" />
+    <rect x="596" y="92" width="530" height="34" rx="10" fill="#2563eb" />
+    <text x="614" y="114" font-size="14" font-weight="800" fill="#ffffff">② 模型定义（PyTorchMNISTMLP · 总参数量 109,386）</text>
+
+    
+    <rect x="612" y="138" width="498" height="62" rx="8" fill="#ffffff" stroke="#bfdbfe" stroke-width="1.3" />
+    <rect x="622" y="148" width="70" height="42" rx="6" fill="#f1f5f9" stroke="#94a3b8" />
+    <text x="657" y="166" text-anchor="middle" font-size="10.5" font-weight="800" fill="#334155">输入 [B,784]</text>
+    <text x="657" y="181" text-anchor="middle" font-size="9.5" fill="#64748b">展平像素</text>
+
+    <line x1="692" y1="169" x2="706" y2="169" stroke="#2563eb" stroke-width="1.8" marker-end="url(#arrBlue)" />
+
+    <rect x="710" y="148" width="114" height="42" rx="6" fill="#dbeafe" stroke="#3b82f6" />
+    <text x="767" y="165" text-anchor="middle" font-size="10.5" font-weight="800" fill="#1e3a8a">fc1: 784→128</text>
+    <text x="767" y="181" text-anchor="middle" font-size="9.5" font-family="Consolas, monospace" fill="#1d4ed8">100,480 + ReLU</text>
+
+    <line x1="824" y1="169" x2="838" y2="169" stroke="#2563eb" stroke-width="1.8" marker-end="url(#arrBlue)" />
+
+    <rect x="842" y="148" width="110" height="42" rx="6" fill="#dbeafe" stroke="#3b82f6" />
+    <text x="897" y="165" text-anchor="middle" font-size="10.5" font-weight="800" fill="#1e3a8a">fc2: 128→64</text>
+    <text x="897" y="181" text-anchor="middle" font-size="9.5" font-family="Consolas, monospace" fill="#1d4ed8">8,256 + ReLU</text>
+
+    <line x1="952" y1="169" x2="966" y2="169" stroke="#2563eb" stroke-width="1.8" marker-end="url(#arrBlue)" />
+
+    <rect x="970" y="148" width="128" height="42" rx="6" fill="#fef3c7" stroke="#f59e0b" />
+    <text x="1034" y="165" text-anchor="middle" font-size="10.5" font-weight="800" fill="#92400e">fc3: 64→10</text>
+    <text x="1034" y="181" text-anchor="middle" font-size="9.5" font-family="Consolas, monospace" fill="#b45309">650 → Logits</text>
+
+    
+    <rect x="612" y="210" width="242" height="94" rx="8" fill="#ffffff" stroke="#bfdbfe" stroke-width="1.3" />
+    <text x="624" y="230" font-size="11.8" font-weight="800" fill="#1e40af">初始化与参数统计</text>
+    <text x="624" y="249" font-size="11" fill="#334155">• reset_parameters(seed)：独立生成器</text>
+    <text x="632" y="266" font-size="11" fill="#334155">按 √(2/fan_in) 做 He 正态初始化，偏置置 0</text>
+    <text x="624" y="285" font-size="11" fill="#334155">• count_params()：核对各层及总参数量</text>
+
+    <rect x="868" y="210" width="242" height="94" rx="8" fill="#ffffff" stroke="#bfdbfe" stroke-width="1.3" />
+    <text x="880" y="230" font-size="11.8" font-weight="800" fill="#1e40af">前向与推理方法</text>
+    <text x="880" y="249" font-size="11" fill="#334155">• forward(x)：输出未归一化 [B, 10] Logits</text>
+    <text x="880" y="268" font-size="11" fill="#334155">• predict(x)：@torch.no_grad() 下自动</text>
+    <text x="888" y="285" font-size="11" fill="#334155">切换 eval()，argmax 返回类别索引</text>
+
+    
+    <line x1="299" y1="318" x2="299" y2="342" stroke="#059669" stroke-width="2.4" marker-end="url(#arrEmerald)" />
+    <line x1="861" y1="318" x2="861" y2="342" stroke="#2563eb" stroke-width="2.4" marker-end="url(#arrBlue)" />
+
+    
+    <rect x="34" y="348" width="690" height="278" rx="12" fill="#fffbeb" stroke="#fcd34d" stroke-width="1.8" />
+    <rect x="34" y="348" width="690" height="34" rx="10" fill="#d97706" />
+    <text x="52" y="370" font-size="14" font-weight="800" fill="#ffffff">④ 训练与评估闭环（train_mnist_pytorch · 10 Epochs 主循环）</text>
+
+    
+    <rect x="50" y="394" width="658" height="74" rx="8" fill="#ffffff" stroke="#fde68a" stroke-width="1.3" />
+    <text x="64" y="414" font-size="12" font-weight="800" fill="#92400e">A. 单步迭代五步闭环（model.train() 模式下遍历 train_loader）</text>
+
+    <rect x="64" y="424" width="118" height="34" rx="5" fill="#fef3c7" stroke="#f59e0b" />
+    <text x="123" y="445" text-anchor="middle" font-size="10.5" font-weight="700" font-family="Consolas, monospace" fill="#78350f">1.zero_grad()</text>
+
+    <line x1="182" y1="441" x2="195" y2="441" stroke="#d97706" stroke-width="1.6" marker-end="url(#arrAmber)" />
+
+    <rect x="199" y="424" width="114" height="34" rx="5" fill="#fef3c7" stroke="#f59e0b" />
+    <text x="256" y="445" text-anchor="middle" font-size="10.5" font-weight="700" font-family="Consolas, monospace" fill="#78350f">2.logits=model(x)</text>
+
+    <line x1="313" y1="441" x2="326" y2="441" stroke="#d97706" stroke-width="1.6" marker-end="url(#arrAmber)" />
+
+    <rect x="330" y="424" width="124" height="34" rx="5" fill="#fef3c7" stroke="#f59e0b" />
+    <text x="392" y="445" text-anchor="middle" font-size="10.5" font-weight="700" font-family="Consolas, monospace" fill="#78350f">3.CrossEntropy</text>
+
+    <line x1="454" y1="441" x2="467" y2="441" stroke="#d97706" stroke-width="1.6" marker-end="url(#arrAmber)" />
+
+    <rect x="471" y="424" width="110" height="34" rx="5" fill="#fef3c7" stroke="#f59e0b" />
+    <text x="526" y="445" text-anchor="middle" font-size="10.5" font-weight="700" font-family="Consolas, monospace" fill="#78350f">4.backward()</text>
+
+    <line x1="581" y1="441" x2="594" y2="441" stroke="#d97706" stroke-width="1.6" marker-end="url(#arrAmber)" />
+
+    <rect x="598" y="424" width="96" height="34" rx="5" fill="#fef3c7" stroke="#f59e0b" />
+    <text x="646" y="445" text-anchor="middle" font-size="10.5" font-weight="700" font-family="Consolas, monospace" fill="#78350f">5.SGD.step()</text>
+
+    
+    <rect x="50" y="478" width="440" height="134" rx="8" fill="#ffffff" stroke="#fde68a" stroke-width="1.3" />
+    <text x="64" y="498" font-size="12" font-weight="800" fill="#92400e">B. 轮末验证与双轨存档策略（每个 Epoch 结束触发）</text>
+    <text x="64" y="518" font-size="11.2" fill="#334155">• 调用 evaluate_pytorch_model 在 val_loader 上计算 val_loss 与 val_acc</text>
+    <text x="64" y="539" font-size="11.2" font-weight="700" fill="#b45309">• 轨道 1（best_model.pt）：仅当 val_loss &lt; best_val_loss 时刷新保存，</text>
+    <text x="74" y="556" font-size="11" fill="#475569">存入 model_state_dict、stats、epoch 与验证最优指标（供独立评估推理）</text>
+    <text x="64" y="577" font-size="11.2" font-weight="700" fill="#1e40af">• 轨道 2（last_checkpoint.pt）：每轮无条件覆盖保存最新完整状态，</text>
+    <text x="74" y="594" font-size="11" fill="#475569">额外包含 optimizer_state_dict、epoch、global_step、seed（供断点续训）</text>
+
+    
+    <rect x="502" y="478" width="206" height="134" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.3" />
+    <text x="514" y="498" font-size="12" font-weight="800" fill="#78350f">C. 训毕测试集验收</text>
+    <text x="514" y="520" font-size="11.2" fill="#334155">• 10 轮结束后在封存的</text>
+    <text x="522" y="537" font-size="11.2" fill="#334155">test_loader（10,000 条）</text>
+    <text x="522" y="554" font-size="11.2" fill="#334155">上执行一次客观评估</text>
+    <text x="514" y="576" font-size="11.2" font-weight="700" fill="#92400e">• 打印 Best Epoch、测试</text>
+    <text x="522" y="593" font-size="11.2" font-weight="700" fill="#92400e">Loss/Acc 与存档路径</text>
+
+    
+    <line x1="724" y1="487" x2="750" y2="487" stroke="#7c3aed" stroke-width="2.4" marker-end="url(#arrPurple)" />
+
+    
+    <rect x="756" y="348" width="370" height="278" rx="12" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="1.8" />
+    <rect x="756" y="348" width="370" height="34" rx="10" fill="#7c3aed" />
+    <text x="774" y="370" font-size="14" font-weight="800" fill="#ffffff">③ 评估与原子存档工具（工程可靠性保障）</text>
+
+    
+    <rect x="772" y="394" width="338" height="68" rx="8" fill="#ffffff" stroke="#ddd6fe" stroke-width="1.3" />
+    <text x="784" y="413" font-size="11.8" font-weight="800" fill="#5b21b6">1. evaluate_pytorch_model(...)</text>
+    <text x="784" y="432" font-size="11" fill="#334155">• @torch.no_grad() + model.eval() 关闭梯度与计算图</text>
+    <text x="784" y="449" font-size="11" fill="#334155">• 按样本数加权汇总 Loss 与准确率（避免 Batch 均值偏差）</text>
+
+    
+    <rect x="772" y="472" width="338" height="68" rx="8" fill="#ffffff" stroke="#ddd6fe" stroke-width="1.3" />
+    <text x="784" y="491" font-size="11.8" font-weight="800" fill="#5b21b6">2. build_model_state_dict_cpu(model)</text>
+    <text x="784" y="510" font-size="11" fill="#334155">• 逐张量执行 .detach().cpu().clone()</text>
+    <text x="784" y="527" font-size="11" fill="#334155">• 导出独立 CPU 副本，防后续原地更新污染已保存快照</text>
+
+    
+    <rect x="772" y="550" width="338" height="62" rx="8" fill="#ffffff" stroke="#ddd6fe" stroke-width="1.3" />
+    <text x="784" y="569" font-size="11.8" font-weight="800" fill="#5b21b6">3. save_pt_atomic(filepath, payload)</text>
+    <text x="784" y="587" font-size="11" fill="#334155">• 先写 .{name}.tmp 再 .replace() 原子替换，防中断写坏</text>
+    <text x="784" y="603" font-size="11" fill="#334155">• 统一输出至 checkpoints_pytorch/ 目录</text>
+
+    
+    <rect x="14" y="14" width="1132" height="632" fill="url(#mage-watermark)" pointer-events="none" />
+  </g>
+
+  
+  <rect x="14" y="14" width="1132" height="632" rx="14" fill="none" stroke="#cbd5e1" stroke-width="1.5" />
+</svg>

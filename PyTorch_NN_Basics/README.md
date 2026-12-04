@@ -12,8 +12,8 @@
 
 ```bash
 # 1. 创建并激活独立的 Miniconda 虚拟环境（指定 Python 3.12）
-conda create -n numpy-pytorch python=3.12 -y
-conda activate numpy-pytorch
+conda create -n pytorch-mnist python=3.12 -y
+conda activate pytorch-mnist
 
 # 2. 安装 NumPy（若需自动下载/读取 MNIST 图像，可按需安装 torchvision）
 pip install torch torchvision
@@ -36,10 +36,64 @@ torch: 2.15.0+cu132 | torchvision: 0.29.2+cu132 | cuda: True
 
 ###  启动训练
 
-训练脚本名称为 `train_mnist_numpy.py`（放在 `~/mnist_numpy/` 下），在激活的 `numpy-mnist` 环境中直接运行即可：
+训练脚本名称为 `train_mnist_numpy.py`（放在 `~/PyTorch_NN_Basics/` 下），它是一份单文件、自包含的 PyTorch MNIST 训练闭环脚本，按职责可划分为 **5 个核心模块**（外加脚本入口）。
+
+#### 脚本整体架构概览
+
+![train_scipt](./images/train_scipt.svg)
+
+整个脚本围绕“**离线优先加载数据 → 搭建 3 层 MLP → 批量训练与验证 → 双轨原子存盘**”串联成闭环，既对齐了此前纯 NumPy 版本的切分与归一化约定，也接入了 `torchvision`、`nn.Module`、`DataLoader` 与 `torch.save` 的标准工程工作流。
+
+| 模块序号与名称            | 核心函数 / 类                                                | 主要职责                                                     |
+| ------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------ |
+| **1. 数据加载与预处理**   | `_has_local_mnist`、`load_mnist_pytorch`                     | 检查本地数据并决定是否联网下载，完成展平、缩放、切分与防泄漏标准化 |
+| **2. 模型定义**           | `PyTorchMNISTMLP`                                            | 实现 `784 -> 128 -> ReLU -> 64 -> ReLU -> 10`（共 `109,386` 参数）与推理接口 |
+| **3. 评估与原子存档工具** | `evaluate_pytorch_model`、`save_pt_atomic`、`build_model_state_dict_cpu` | 计算无偏 Loss/准确率，并以“写临时文件再替换”与 CPU 深拷贝保障存档安全 |
+| **4. 训练与评估闭环**     | `train_mnist_pytorch`                                        | 驱动设备初始化、`DataLoader` 组批、单步五步优化、双轨保存与最终测试集评估 |
+| **5. 脚本入口**           | `if __name__ == "__main__":`                                 | 准备数据目录并按默认超参数启动 10 轮训练                     |
+
+#### 各模块功能详解
+
+**1. MNIST 数据加载与预处理模块**
+
+* **`_has_local_mnist(data_dir)`**：检测 `data_dir/MNIST/raw/` 下是否已具备四个官方 IDX 文件（支持 `.gz` 或解压形态），或 `data_dir/MNIST/processed/` 下是否已有 `training.pt` 与 `test.pt` 缓存，从而决定 `download` 开关。
+* **`load_mnist_pytorch(data_dir, val_size, normalize_stats)`**：
+* 本地已有数据时以 `download=False` 离线读取，否则自动回退为 `download=True` 通过 `torchvision.datasets.MNIST` 获取数据。
+* 将 `28×28` 灰度图展平为 `[N, 784]` 的 `float32` 张量并缩放到 `[0, 1]`，标签转为 `[N, 1]` 维度的 `int64` 整数（`0~9`）。
+* 从 `60,000` 条官方训练集中按固定边界划出后 `val_size`（默认 `10,000`）作为验证集，`10,000` 条官方测试集单独保留。
+* 仅用训练集（`x_train`）计算 `mean` 与 `std`（含 `std > 1e-8` 除零保护），再统一应用到训练集、验证集与测试集，避免统计量泄漏，并返回 `stats` 字典供后续评估与续训复用。
+
+**2. 模型定义模块（`PyTorchMNISTMLP`）**
+
+* **网络结构与参数规模**：继承 `nn.Module`，定义 `fc1(784, 128) -> relu1() -> fc2(128, 64) -> relu2() -> fc3(64, 10)`，总参数量为 `109,386`（`100,480 + 8,256 + 650`），输出未归一化的 `[B, 10]` Logits（不提前接 Softmax）。
+* **`reset_parameters(seed)`**：使用独立 `torch.Generator` 按各层 `fan_in` 执行 He 正态初始化（标准差 $\sqrt{2 / \text{fan\_in}}$）并将偏置置零，对齐纯 NumPy 版本的初始化设定。
+* **`count_params()`**：逐层统计 `Linear 1`、`Linear 2`、`Linear 3` 与 `Total` 参数数量，便于核对网络规格。
+* **`forward(x)` 与 `predict(x, device)**`：`forward` 负责前向张量流转；`predict` 使用 `@torch.no_grad()` 自动切 `eval()` 模式、对齐设备并返回 `[N,]` 预测类别索引。
+
+**3. 评估与原子存档工具模块**
+
+* **`evaluate_pytorch_model(model, loader, criterion, device)`**：使用 `@torch.no_grad()` 与 `model.eval()` 遍历验证集或测试集，按样本数加权累计平均交叉熵 Loss 与整体准确率，避免按 Batch 简单平均带来的误差。
+* **`save_pt_atomic(filepath, payload)`**：先写入同目录临时文件 `.{filepath.name}.tmp`，再调用 `.replace(filepath)` 原子替换目标文件，防止训练中断或写盘异常导致检查点损坏。
+* **`build_model_state_dict_cpu(model)`**：将 `model.state_dict()` 各张量 `.detach().cpu().clone()`，既统一转为独立 CPU 副本，又避免后续训练原地修改张量污染已有快照。
+
+**4. 训练与评估闭环模块（`train_mnist_pytorch`）**
+
+* **运行时与数据流准备**：设置随机种子与 `device`（优先 `cuda`，按需开启 `pin_memory`），用 `TensorDataset` + `DataLoader` 包装训练/验证/测试集（训练集 `shuffle=True` 并绑定独立 `Generator`，验证/测试集 `shuffle=False`）。
+* **优化器与双轨存档初始化**：装配 `nn.CrossEntropyLoss()` 与 `torch.optim.SGD(model.parameters(), lr=lr)`，准备 `best_model.pt` 与 `last_checkpoint.pt` 路径及 `best_val_loss`、`best_val_acc`、`best_epoch`、`global_step` 追踪变量。
+* **训练循环与“五步闭环”**：每轮 `model.train()` 下逐 Batch 搬运数据并执行 `optimizer.zero_grad(set_to_none=True)` → `model(bx)` → `criterion(logits, by)` → `loss.backward()` → `optimizer.step()`，同时累计训练 Loss、准确率与 `global_step`。
+* **轮末验证与双轨落盘**：每轮结束后评估验证集；若 `val_loss < best_val_loss` 则更新最佳记录并原子保存 `best_model.pt`（含 `model_state_dict`、`stats` 与验证指标），同时每轮均原子保存 `last_checkpoint.pt`（额外附带 `optimizer_state_dict`、`epoch`、`global_step`、`seed` 等续训状态）。
+* **最终测试集评估**：全部 `epochs`（默认 `10`）结束后，在测试集上做一次汇总评估并打印最佳存档摘要。
+
+**5. 脚本入口模块**
+
+* 在 `if __name__ == "__main__":` 中确保 `./data` 目录存在，并调用 `train_mnist_pytorch(...)` 以默认配置（`epochs=10`、`batch_size=128`、`lr=0.1`、`val_size=10_000`、`normalize_stats=True`、`seed=42`）启动训练。
+
+#### 运行训练脚本
+
+若要运行脚本在激活的 `pytorch-mnist` 环境中直接运行即可：
 
 ```bash
-conda activate numpy-pytorch
+conda activate pytorch-mnist
 cd ~/PyTorch_NN_Basics
 
 # 前台运行训练
@@ -85,38 +139,34 @@ PyTorch 训练启动后，重点盯住**数据与设备状态、指标收敛与�
 * **指标与泛化监控**
 
   * 结合 `Train Loss` 与 `Val Loss` 判断拟合状态：两者同步下降说明正常学习；若 `Train Loss` 持续走低而 `Val Loss` 连续回升，说明出现过拟合苗头。
-
-
-  * 单个 Batch 的 Loss 会波动，重点看每个 Epoch 汇总后的平均值，并严格区分训练集指标与验证集/测试集指标。
-
-
-  * 评估准确率（Accuracy）等指标时按全量样本汇总计算，切忌直接把各 Batch 的指标简单求平均。
-
-
-
+  
+  
+    * 单个 Batch 的 Loss 会波动，重点看每个 Epoch 汇总后的平均值，并严格区分训练集指标与验证集/测试集指标。
+  
+  
+    * 评估准确率（Accuracy）等指标时按全量样本汇总计算，切忌直接把各 Batch 的指标简单求平均。
+  
 * **GPU 显存与算力利用率**
 
 
-  * 留意显存占用是否平稳、有无逼近上限或触发 `OutOfMemoryError`（OOM）的迹象。
+    * 留意显存占用是否平稳、有无逼近上限或触发 `OutOfMemoryError`（OOM）的迹象。
 
 
-  * 若 GPU 利用率偏低或单步耗时忽快忽慢，往往与数据读取/搬运、Batch 切分或宿主机 I/O 有关。
-
+    * 若 GPU 利用率偏低或单步耗时忽快忽慢，往往与数据读取/搬运、Batch 切分或宿主机 I/O 有关。
 
 
 * **日志留存与实验可复现**
 
   * 保留每次运行的超参数（如学习率、Batch Size、Epoch 数）、随机种子、数据划分与归一化统计量（如你的 `mean=0.1310, std=0.3085`），方便后续做单变量对比。
 
-
-
 * **Checkpoint 与磁盘空间治理**
 
 
-  * 确认 `best_model.pt` 与 `last_checkpoint.pt` 均正常生成且未被中断写坏，同时注意控制 Checkpoint 数量，避免多轮实验占满磁盘。
+    * 确认 `best_model.pt` 与 `last_checkpoint.pt` 均正常生成且未被中断写坏，同时注意控制 Checkpoint 数量，避免多轮实验占满磁盘。
 
 
-  * 训练完成后，建议在独立进程中加载 `best_model.pt` 切 `eval()` 模式做一次推理验收。
+    * 训练完成后，建议在独立进程中加载 `best_model.pt` 切 `eval()` 模式做一次推理验收。
+
 
 
 ### 独立推理评估
@@ -415,8 +465,4 @@ python eval_best_model_pytorch.py
 
 - **若已满足当前阶段目标**：可以直接用独立评估脚本加载更新后的 `./checkpoints_pytorch/best_model.pt` 做一次最终验收，固定好当前基线结果。
 - **若想继续往更高准确率推进**：3 层全连接 MLP 在 MNIST 上通常在 `97.5% ~ 98.3%` 附近趋于饱和；若想迈向 `99%+`，更有效的是引入二维空间结构（如 `Conv2d`）或轻量数据增强，而不是无限制拉长纯全连接层的 Epoch。
-
-
-
-
 
