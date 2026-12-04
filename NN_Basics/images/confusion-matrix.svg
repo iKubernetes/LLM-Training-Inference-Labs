@@ -1,0 +1,259 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 500" width="1180" height="500" style="font-family: -apple-system, BlinkMacSystemFont, &#39;Segoe UI&#39;, Roboto, &#39;Noto Sans CJK SC&#39;, &#39;PingFang SC&#39;, &#39;Microsoft YaHei&#39;, sans-serif; background-color: #ffffff;">
+  <defs>
+    <clipPath id="cm-step42-clip">
+      <rect x="0" y="0" width="1180" height="500" rx="14" />
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#cm-step42-clip)">
+    
+    <rect x="0" y="0" width="1180" height="500" fill="#f8fafc" />
+    <rect x="8" y="8" width="1164" height="484" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
+
+    
+    <g transform="translate(20, 18)">
+      <rect x="0" y="0" width="762" height="414" rx="11" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" />
+
+      
+      <rect x="114" y="12" width="566" height="25" rx="6" fill="#0f172a" />
+      <text x="397" y="29" text-anchor="middle" font-size="12" font-weight="800" fill="#ffffff">
+        预测类别（Predicted Pred 0 ~ 9）
+      </text>
+
+      
+      <rect x="686" y="12" width="64" height="52" rx="6" fill="#e2e8f0" stroke="#94a3b8" />
+      <text x="718" y="34" text-anchor="middle" font-size="10.5" font-weight="800" fill="#1e293b">真实合计</text>
+      <text x="718" y="51" text-anchor="middle" font-size="10" font-family="Consolas, monospace" fill="#475569">Count</text>
+
+      
+      <rect x="12" y="68" width="28" height="332" rx="6" fill="#0f172a" />
+      <text x="26" y="234" text-anchor="middle" font-size="12" font-weight="800" fill="#ffffff" transform="rotate(-90 26 234)">
+        真实类别（True 0 ~ 9）
+      </text>
+
+      
+      <g font-size="11.5" font-family="Consolas, monospace" font-weight="800" fill="#1e3a8a">
+        <rect x="114.0" y="42" width="54" height="22" rx="4" fill="#eff6ff" stroke="#93c5fd" /><text x="141.0" y="57" text-anchor="middle">0</text>
+        <rect x="170.6" y="42" width="54" height="22" rx="4" fill="#eff6ff" stroke="#93c5fd" /><text x="197.6" y="57" text-anchor="middle">1</text>
+        <rect x="227.2" y="42" width="54" height="22" rx="4" fill="#eff6ff" stroke="#93c5fd" /><text x="254.2" y="57" text-anchor="middle">2</text>
+        <rect x="283.8" y="42" width="54" height="22" rx="4" fill="#eff6ff" stroke="#93c5fd" /><text x="310.8" y="57" text-anchor="middle">3</text>
+        <rect x="340.4" y="42" width="54" height="22" rx="4" fill="#eff6ff" stroke="#93c5fd" /><text x="367.4" y="57" text-anchor="middle">4</text>
+        <rect x="397.0" y="42" width="54" height="22" rx="4" fill="#eff6ff" stroke="#93c5fd" /><text x="424.0" y="57" text-anchor="middle">5</text>
+        <rect x="453.6" y="42" width="54" height="22" rx="4" fill="#eff6ff" stroke="#93c5fd" /><text x="480.6" y="57" text-anchor="middle">6</text>
+        <rect x="510.2" y="42" width="54" height="22" rx="4" fill="#eff6ff" stroke="#93c5fd" /><text x="537.2" y="57" text-anchor="middle">7</text>
+        <rect x="566.8" y="42" width="54" height="22" rx="4" fill="#eff6ff" stroke="#93c5fd" /><text x="593.8" y="57" text-anchor="middle">8</text>
+        <rect x="623.4" y="42" width="54" height="22" rx="4" fill="#eff6ff" stroke="#93c5fd" /><text x="650.4" y="57" text-anchor="middle">9</text>
+      </g>
+
+      
+      <g font-size="11" font-family="Consolas, monospace" font-weight="800" fill="#115e59">
+        <rect x="46" y="68.0" width="62" height="31" rx="4" fill="#f0fdfa" stroke="#5eead4" /><text x="77" y="88" text-anchor="middle">真值 0</text>
+        <rect x="46" y="101.2" width="62" height="31" rx="4" fill="#f0fdfa" stroke="#5eead4" /><text x="77" y="121" text-anchor="middle">真值 1</text>
+        <rect x="46" y="134.4" width="62" height="31" rx="4" fill="#f0fdfa" stroke="#5eead4" /><text x="77" y="154" text-anchor="middle">真值 2</text>
+        <rect x="46" y="167.6" width="62" height="31" rx="4" fill="#f0fdfa" stroke="#5eead4" /><text x="77" y="187" text-anchor="middle">真值 3</text>
+        <rect x="46" y="200.8" width="62" height="31" rx="4" fill="#f0fdfa" stroke="#5eead4" /><text x="77" y="220" text-anchor="middle">真值 4</text>
+        <rect x="46" y="234.0" width="62" height="31" rx="4" fill="#f0fdfa" stroke="#5eead4" /><text x="77" y="254" text-anchor="middle">真值 5</text>
+        <rect x="46" y="267.2" width="62" height="31" rx="4" fill="#f0fdfa" stroke="#5eead4" /><text x="77" y="287" text-anchor="middle">真值 6</text>
+        <rect x="46" y="300.4" width="62" height="31" rx="4" fill="#f0fdfa" stroke="#5eead4" /><text x="77" y="320" text-anchor="middle">真值 7</text>
+        <rect x="46" y="333.6" width="62" height="31" rx="4" fill="#f0fdfa" stroke="#5eead4" /><text x="77" y="353" text-anchor="middle">真值 8</text>
+        <rect x="46" y="366.8" width="62" height="31" rx="4" fill="#f0fdfa" stroke="#5eead4" /><text x="77" y="387" text-anchor="middle">真值 9</text>
+      </g>
+
+      
+      
+      <g transform="translate(114, 68)" font-size="11" font-family="Consolas, monospace">
+        <rect x="0.0" y="0" width="54" height="31" rx="4" fill="#1d4ed8" /><text x="27.0" y="20" text-anchor="middle" font-weight="800" fill="#ffffff">973</text>
+        <text x="83.6" y="20" text-anchor="middle" fill="#cbd5e1">0</text>
+        <text x="140.2" y="20" text-anchor="middle" fill="#64748b">1</text>
+        <text x="196.8" y="20" text-anchor="middle" fill="#cbd5e1">0</text>
+        <text x="253.4" y="20" text-anchor="middle" fill="#cbd5e1">0</text>
+        <text x="310.0" y="20" text-anchor="middle" fill="#64748b">1</text>
+        <text x="366.6" y="20" text-anchor="middle" fill="#cbd5e1">0</text>
+        <text x="423.2" y="20" text-anchor="middle" fill="#64748b">1</text>
+        <rect x="452.8" y="0" width="54" height="31" rx="4" fill="#fffbeb" stroke="#fde68a" /><text x="479.8" y="20" text-anchor="middle" fill="#92400e">3</text>
+        <text x="536.4" y="20" text-anchor="middle" fill="#64748b">1</text>
+        <rect x="572" y="0" width="64" height="31" rx="4" fill="#f1f5f9" /><text x="604" y="20" text-anchor="middle" font-weight="700" fill="#334155">980</text>
+      </g>
+
+      
+      <g transform="translate(114, 101.2)" font-size="11" font-family="Consolas, monospace">
+        <text x="27.0" y="20" text-anchor="middle" fill="#cbd5e1">0</text>
+        <rect x="56.6" y="0" width="54" height="31" rx="4" fill="#1e3a8a" /><text x="83.6" y="20" text-anchor="middle" font-weight="800" fill="#ffffff">1126</text>
+        <rect x="113.2" y="0" width="54" height="31" rx="4" fill="#fffbeb" stroke="#fde68a" /><text x="140.2" y="20" text-anchor="middle" fill="#92400e">2</text>
+        <text x="196.8" y="20" text-anchor="middle" fill="#64748b">1</text>
+        <text x="253.4" y="20" text-anchor="middle" fill="#cbd5e1">0</text>
+        <text x="310.0" y="20" text-anchor="middle" fill="#cbd5e1">0</text>
+        <rect x="339.6" y="0" width="54" height="31" rx="4" fill="#fffbeb" stroke="#fde68a" /><text x="366.6" y="20" text-anchor="middle" fill="#92400e">2</text>
+        <rect x="396.2" y="0" width="54" height="31" rx="4" fill="#fffbeb" stroke="#fde68a" /><text x="423.2" y="20" text-anchor="middle" fill="#92400e">2</text>
+        <rect x="452.8" y="0" width="54" height="31" rx="4" fill="#fffbeb" stroke="#fde68a" /><text x="479.8" y="20" text-anchor="middle" fill="#92400e">2</text>
+        <text x="536.4" y="20" text-anchor="middle" fill="#cbd5e1">0</text>
+        <rect x="572" y="0" width="64" height="31" rx="4" fill="#f1f5f9" /><text x="604" y="20" text-anchor="middle" font-weight="700" fill="#334155">1135</text>
+      </g>
+
+      
+      <g transform="translate(114, 134.4)" font-size="11" font-family="Consolas, monospace">
+        <rect x="0.0" y="0" width="54" height="31" rx="4" fill="#fecaca" stroke="#ef4444" stroke-width="1.3" /><text x="27.0" y="20" text-anchor="middle" font-weight="800" fill="#991b1b">9</text>
+        <rect x="56.6" y="0" width="54" height="31" rx="4" fill="#fffbeb" stroke="#fde68a" /><text x="83.6" y="20" text-anchor="middle" fill="#92400e">3</text>
+        <rect x="113.2" y="0" width="54" height="31" rx="4" fill="#1d4ed8" /><text x="140.2" y="20" text-anchor="middle" font-weight="800" fill="#ffffff">1002</text>
+        <text x="196.8" y="20" text-anchor="middle" fill="#64748b">1</text>
+        <text x="253.4" y="20" text-anchor="middle" fill="#64748b">1</text>
+        <text x="310.0" y="20" text-anchor="middle" fill="#cbd5e1">0</text>
+        <text x="366.6" y="20" text-anchor="middle" fill="#64748b">1</text>
+        <rect x="396.2" y="0" width="54" height="31" rx="4" fill="#fed7aa" stroke="#f97316" stroke-width="1.2" /><text x="423.2" y="20" text-anchor="middle" font-weight="800" fill="#9a3412">8</text>
+        <rect x="452.8" y="0" width="54" height="31" rx="4" fill="#fed7aa" stroke="#f97316" stroke-width="1.2" /><text x="479.8" y="20" text-anchor="middle" font-weight="800" fill="#9a3412">7</text>
+        <text x="536.4" y="20" text-anchor="middle" fill="#cbd5e1">0</text>
+        <rect x="572" y="0" width="64" height="31" rx="4" fill="#f1f5f9" /><text x="604" y="20" text-anchor="middle" font-weight="700" fill="#334155">1032</text>
+      </g>
+
+      
+      <g transform="translate(114, 167.6)" font-size="11" font-family="Consolas, monospace">
+        <rect x="0.0" y="0" width="54" height="31" rx="4" fill="#fffbeb" stroke="#fde68a" /><text x="27.0" y="20" text-anchor="middle" fill="#92400e">2</text>
+        <text x="83.6" y="20" text-anchor="middle" fill="#64748b">1</text>
+        <rect x="113.2" y="0" width="54" height="31" rx="4" fill="#fffbeb" stroke="#fde68a" /><text x="140.2" y="20" text-anchor="middle" fill="#92400e">5</text>
+        <rect x="169.8" y="0" width="54" height="31" rx="4" fill="#1d4ed8" /><text x="196.8" y="20" text-anchor="middle" font-weight="800" fill="#ffffff">983</text>
+        <text x="253.4" y="20" text-anchor="middle" fill="#cbd5e1">0</text>
+        <rect x="283.0" y="0" width="54" height="31" rx="4" fill="#fed7aa" stroke="#f97316" stroke-width="1.1" /><text x="310.0" y="20" text-anchor="middle" font-weight="700" fill="#9a3412">6</text>
+        <text x="366.6" y="20" text-anchor="middle" fill="#cbd5e1">0</text>
+        <rect x="396.2" y="0" width="54" height="31" rx="4" fill="#fffbeb" stroke="#fde68a" /><text x="423.2" y="20" text-anchor="middle" fill="#92400e">3</text>
+        <rect x="452.8" y="0" width="54" height="31" rx="4" fill="#fffbeb" stroke="#fde68a" /><text x="479.8" y="20" text-anchor="middle" fill="#92400e">5</text>
+        <rect x="509.4" y="0" width="54" height="31" rx="4" fill="#fffbeb" stroke="#fde68a" /><text x="536.4" y="20" text-anchor="middle" fill="#92400e">5</text>
+        <rect x="572" y="0" width="64" height="31" rx="4" fill="#f1f5f9" /><text x="604" y="20" text-anchor="middle" font-weight="700" fill="#334155">1010</text>
+      </g>
+
+      
+      <g transform="translate(114, 200.8)" font-size="11" font-family="Consolas, monospace">
+        <rect x="0.0" y="0" width="54" height="31" rx="4" fill="#fffbeb" stroke="#fde68a" /><text x="27.0" y="20" text-anchor="middle" fill="#92400e">2</text>
+        <text x="83.6" y="20" text-anchor="middle" fill="#cbd5e1">0</text>
+        <rect x="113.2" y="0" width="54" height="31" rx="4" fill="#fffbeb" stroke="#fde68a" /><text x="140.2" y="20" text-anchor="middle" fill="#92400e">4</text>
+        <rect x="169.8" y="0" width="54" height="31" rx="4" fill="#fffbeb" stroke="#fde68a" /><text x="196.8" y="20" text-anchor="middle" fill="#92400e">2</text>
+        <rect x="226.4" y="0" width="54" height="31" rx="4" fill="#2563eb" /><text x="253.4" y="20" text-anchor="middle" font-weight="800" fill="#ffffff">951</text>
+        <text x="310.0" y="20" text-anchor="middle" fill="#cbd5e1">0</text>
+        <rect x="339.6" y="0" width="54" height="31" rx="4" fill="#fed7aa" stroke="#f97316" stroke-width="1.1" /><text x="366.6" y="20" text-anchor="middle" font-weight="700" fill="#9a3412">6</text>
+        <rect x="396.2" y="0" width="54" height="31" rx="4" fill="#fffbeb" stroke="#fde68a" /><text x="423.2" y="20" text-anchor="middle" fill="#92400e">3</text>
+        <rect x="452.8" y="0" width="54" height="31" rx="4" fill="#fffbeb" stroke="#fde68a" /><text x="479.8" y="20" text-anchor="middle" fill="#92400e">2</text>
+        <rect x="509.4" y="0" width="54" height="31" rx="4" fill="#fca5a5" stroke="#dc2626" stroke-width="1.6" /><text x="536.4" y="20" text-anchor="middle" font-weight="900" fill="#7f1d1d">12</text>
+        <rect x="572" y="0" width="64" height="31" rx="4" fill="#f1f5f9" /><text x="604" y="20" text-anchor="middle" font-weight="700" fill="#334155">982</text>
+      </g>
+
+      
+      <g transform="translate(114, 234.0)" font-size="11" font-family="Consolas, monospace">
+        <rect x="0.0" y="0" width="54" height="31" rx="4" fill="#fffbeb" stroke="#fde68a" /><text x="27.0" y="20" text-anchor="middle" fill="#92400e">4</text>
+        <text x="83.6" y="20" text-anchor="middle" fill="#cbd5e1">0</text>
+        <text x="140.2" y="20" text-anchor="middle" fill="#cbd5e1">0</text>
+        <rect x="169.8" y="0" width="54" height="31" rx="4" fill="#fecaca" stroke="#ef4444" stroke-width="1.3" /><text x="196.8" y="20" text-anchor="middle" font-weight="800" fill="#991b1b">10</text>
+        <text x="253.4" y="20" text-anchor="middle" fill="#64748b">1</text>
+        <rect x="283.0" y="0" width="54" height="31" rx="4" fill="#2563eb" /><text x="310.0" y="20" text-anchor="middle" font-weight="800" fill="#ffffff">863</text>
+        <rect x="339.6" y="0" width="54" height="31" rx="4" fill="#fffbeb" stroke="#fde68a" /><text x="366.6" y="20" text-anchor="middle" fill="#92400e">5</text>
+        <text x="423.2" y="20" text-anchor="middle" fill="#cbd5e1">0</text>
+        <rect x="452.8" y="0" width="54" height="31" rx="4" fill="#fffbeb" stroke="#fde68a" /><text x="479.8" y="20" text-anchor="middle" fill="#92400e">5</text>
+        <rect x="509.4" y="0" width="54" height="31" rx="4" fill="#fffbeb" stroke="#fde68a" /><text x="536.4" y="20" text-anchor="middle" fill="#92400e">4</text>
+        <rect x="572" y="0" width="64" height="31" rx="4" fill="#f1f5f9" /><text x="604" y="20" text-anchor="middle" font-weight="700" fill="#334155">892</text>
+      </g>
+
+      
+      <g transform="translate(114, 267.2)" font-size="11" font-family="Consolas, monospace">
+        <rect x="0.0" y="0" width="54" height="31" rx="4" fill="#fed7aa" stroke="#f97316" stroke-width="1.1" /><text x="27.0" y="20" text-anchor="middle" font-weight="700" fill="#9a3412">6</text>
+        <rect x="56.6" y="0" width="54" height="31" rx="4" fill="#fffbeb" stroke="#fde68a" /><text x="83.6" y="20" text-anchor="middle" fill="#92400e">3</text>
+        <text x="140.2" y="20" text-anchor="middle" fill="#cbd5e1">0</text>
+        <text x="196.8" y="20" text-anchor="middle" fill="#64748b">1</text>
+        <rect x="226.4" y="0" width="54" height="31" rx="4" fill="#fffbeb" stroke="#fde68a" /><text x="253.4" y="20" text-anchor="middle" fill="#92400e">3</text>
+        <rect x="283.0" y="0" width="54" height="31" rx="4" fill="#fffbeb" stroke="#fde68a" /><text x="310.0" y="20" text-anchor="middle" fill="#92400e">5</text>
+        <rect x="339.6" y="0" width="54" height="31" rx="4" fill="#2563eb" /><text x="366.6" y="20" text-anchor="middle" font-weight="800" fill="#ffffff">940</text>
+        <text x="423.2" y="20" text-anchor="middle" fill="#cbd5e1">0</text>
+        <text x="479.8" y="20" text-anchor="middle" fill="#cbd5e1">0</text>
+        <text x="536.4" y="20" text-anchor="middle" fill="#cbd5e1">0</text>
+        <rect x="572" y="0" width="64" height="31" rx="4" fill="#f1f5f9" /><text x="604" y="20" text-anchor="middle" font-weight="700" fill="#334155">958</text>
+      </g>
+
+      
+      <g transform="translate(114, 300.4)" font-size="11" font-family="Consolas, monospace">
+        <text x="27.0" y="20" text-anchor="middle" fill="#64748b">1</text>
+        <rect x="56.6" y="0" width="54" height="31" rx="4" fill="#fed7aa" stroke="#f97316" stroke-width="1.2" /><text x="83.6" y="20" text-anchor="middle" font-weight="800" fill="#9a3412">8</text>
+        <rect x="113.2" y="0" width="54" height="31" rx="4" fill="#fecaca" stroke="#ef4444" stroke-width="1.3" /><text x="140.2" y="20" text-anchor="middle" font-weight="800" fill="#991b1b">9</text>
+        <rect x="169.8" y="0" width="54" height="31" rx="4" fill="#fffbeb" stroke="#fde68a" /><text x="196.8" y="20" text-anchor="middle" fill="#92400e">2</text>
+        <text x="253.4" y="20" text-anchor="middle" fill="#cbd5e1">0</text>
+        <text x="310.0" y="20" text-anchor="middle" fill="#cbd5e1">0</text>
+        <text x="366.6" y="20" text-anchor="middle" fill="#cbd5e1">0</text>
+        <rect x="396.2" y="0" width="54" height="31" rx="4" fill="#1d4ed8" /><text x="423.2" y="20" text-anchor="middle" font-weight="800" fill="#ffffff">998</text>
+        <text x="479.8" y="20" text-anchor="middle" fill="#64748b">1</text>
+        <rect x="509.4" y="0" width="54" height="31" rx="4" fill="#fecaca" stroke="#ef4444" stroke-width="1.3" /><text x="536.4" y="20" text-anchor="middle" font-weight="800" fill="#991b1b">9</text>
+        <rect x="572" y="0" width="64" height="31" rx="4" fill="#f1f5f9" /><text x="604" y="20" text-anchor="middle" font-weight="700" fill="#334155">1028</text>
+      </g>
+
+      
+      <g transform="translate(114, 333.6)" font-size="11" font-family="Consolas, monospace">
+        <rect x="0.0" y="0" width="54" height="31" rx="4" fill="#fecaca" stroke="#ef4444" stroke-width="1.3" /><text x="27.0" y="20" text-anchor="middle" font-weight="800" fill="#991b1b">10</text>
+        <text x="83.6" y="20" text-anchor="middle" fill="#cbd5e1">0</text>
+        <rect x="113.2" y="0" width="54" height="31" rx="4" fill="#fffbeb" stroke="#fde68a" /><text x="140.2" y="20" text-anchor="middle" fill="#92400e">2</text>
+        <rect x="169.8" y="0" width="54" height="31" rx="4" fill="#fffbeb" stroke="#fde68a" /><text x="196.8" y="20" text-anchor="middle" fill="#92400e">5</text>
+        <rect x="226.4" y="0" width="54" height="31" rx="4" fill="#fffbeb" stroke="#fde68a" /><text x="253.4" y="20" text-anchor="middle" fill="#92400e">5</text>
+        <rect x="283.0" y="0" width="54" height="31" rx="4" fill="#fffbeb" stroke="#fde68a" /><text x="310.0" y="20" text-anchor="middle" fill="#92400e">5</text>
+        <rect x="339.6" y="0" width="54" height="31" rx="4" fill="#fffbeb" stroke="#fde68a" /><text x="366.6" y="20" text-anchor="middle" fill="#92400e">3</text>
+        <rect x="396.2" y="0" width="54" height="31" rx="4" fill="#fffbeb" stroke="#fde68a" /><text x="423.2" y="20" text-anchor="middle" fill="#92400e">3</text>
+        <rect x="452.8" y="0" width="54" height="31" rx="4" fill="#2563eb" /><text x="479.8" y="20" text-anchor="middle" font-weight="800" fill="#ffffff">938</text>
+        <rect x="509.4" y="0" width="54" height="31" rx="4" fill="#fffbeb" stroke="#fde68a" /><text x="536.4" y="20" text-anchor="middle" fill="#92400e">3</text>
+        <rect x="572" y="0" width="64" height="31" rx="4" fill="#f1f5f9" /><text x="604" y="20" text-anchor="middle" font-weight="700" fill="#334155">974</text>
+      </g>
+
+      
+      <g transform="translate(114, 366.8)" font-size="11" font-family="Consolas, monospace">
+        <rect x="0.0" y="0" width="54" height="31" rx="4" fill="#fffbeb" stroke="#fde68a" /><text x="27.0" y="20" text-anchor="middle" fill="#92400e">4</text>
+        <rect x="56.6" y="0" width="54" height="31" rx="4" fill="#fffbeb" stroke="#fde68a" /><text x="83.6" y="20" text-anchor="middle" fill="#92400e">4</text>
+        <text x="140.2" y="20" text-anchor="middle" fill="#64748b">1</text>
+        <rect x="169.8" y="0" width="54" height="31" rx="4" fill="#fffbeb" stroke="#fde68a" /><text x="196.8" y="20" text-anchor="middle" fill="#92400e">4</text>
+        <rect x="226.4" y="0" width="54" height="31" rx="4" fill="#fecaca" stroke="#ef4444" stroke-width="1.4" /><text x="253.4" y="20" text-anchor="middle" font-weight="900" fill="#991b1b">11</text>
+        <rect x="283.0" y="0" width="54" height="31" rx="4" fill="#fffbeb" stroke="#fde68a" /><text x="310.0" y="20" text-anchor="middle" fill="#92400e">3</text>
+        <rect x="339.6" y="0" width="54" height="31" rx="4" fill="#fffbeb" stroke="#fde68a" /><text x="366.6" y="20" text-anchor="middle" fill="#92400e">2</text>
+        <rect x="396.2" y="0" width="54" height="31" rx="4" fill="#fffbeb" stroke="#fde68a" /><text x="423.2" y="20" text-anchor="middle" fill="#92400e">4</text>
+        <text x="479.8" y="20" text-anchor="middle" fill="#cbd5e1">0</text>
+        <rect x="509.4" y="0" width="54" height="31" rx="4" fill="#1d4ed8" /><text x="536.4" y="20" text-anchor="middle" font-weight="800" fill="#ffffff">976</text>
+        <rect x="572" y="0" width="64" height="31" rx="4" fill="#f1f5f9" /><text x="604" y="20" text-anchor="middle" font-weight="700" fill="#334155">1009</text>
+      </g>
+    </g>
+
+    
+    <g transform="translate(796, 18)">
+      <rect x="0" y="0" width="364" height="414" rx="11" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
+      <rect x="12" y="12" width="340" height="28" rx="6" fill="#0f172a" />
+      <text x="182" y="31" text-anchor="middle" font-size="12" font-weight="800" fill="#ffffff">测试集概览与 Top 8 易混对</text>
+
+      
+      <rect x="12" y="48" width="340" height="72" rx="8" fill="#eff6ff" stroke="#93c5fd" />
+      <text x="22" y="68" font-size="11.5" font-weight="800" fill="#1e3a8a">Test Acc = 97.50%（9,750 / 10,000 命中）</text>
+      <text x="22" y="87" font-size="11" font-family="Consolas, monospace" fill="#1e40af">Test Loss = 0.0859 | 误分类 = 250 条</text>
+      <text x="22" y="106" font-size="10.5" fill="#0f766e">最佳验证轮次：Epoch 8（Val Acc 97.46%）</text>
+
+      
+      <rect x="12" y="128" width="340" height="178" rx="8" fill="#fff1f2" stroke="#fda4af" stroke-width="1.3" />
+      <text x="22" y="148" font-size="11.5" font-weight="800" fill="#9f1239">Top 8 易混淆数字对（真实 → 预测）</text>
+      <text x="22" y="168" font-size="10.5" font-family="Consolas, monospace" font-weight="700" fill="#881337">1. 真实 4 → 预测 9 : 12 条</text>
+      <text x="188" y="168" font-size="10.5" font-family="Consolas, monospace" font-weight="700" fill="#881337">2. 真实 9 → 预测 4 : 11 条</text>
+      <text x="22" y="188" font-size="10.5" font-family="Consolas, monospace" fill="#881337">3. 真实 8 → 预测 0 : 10 条</text>
+      <text x="188" y="188" font-size="10.5" font-family="Consolas, monospace" fill="#881337">4. 真实 5 → 预测 3 : 10 条</text>
+      <text x="22" y="208" font-size="10.5" font-family="Consolas, monospace" fill="#881337">5. 真实 7 → 预测 9 :  9 条</text>
+      <text x="188" y="208" font-size="10.5" font-family="Consolas, monospace" fill="#881337">6. 真实 7 → 预测 2 :  9 条</text>
+      <text x="22" y="228" font-size="10.5" font-family="Consolas, monospace" fill="#881337">7. 真实 2 → 预测 0 :  9 条</text>
+      <text x="188" y="228" font-size="10.5" font-family="Consolas, monospace" fill="#881337">8. 真实 7 → 预测 1 :  8 条</text>
+
+      <line x1="22" y1="242" x2="342" y2="242" stroke="#fecdd3" stroke-width="1" />
+      <text x="22" y="261" font-size="10.5" font-weight="700" fill="#9f1239">核心模式：4 ↔ 9 双向互混（共 23 条）</text>
+      <text x="22" y="279" font-size="10.5" fill="#475569">数字 7 向 9 / 2 / 1 扩散（共 26 条）</text>
+      <text x="22" y="296" font-size="10.5" fill="#475569">Top 8 合计占全部 250 条错误的 30.4%</text>
+
+      
+      <rect x="12" y="314" width="340" height="88" rx="8" fill="#f0fdfa" stroke="#5eead4" stroke-width="1.3" />
+      <text x="22" y="334" font-size="11.5" font-weight="800" fill="#115e59">单类召回率（Recall = 对角线 / 行合计）</text>
+      <text x="22" y="354" font-size="10.5" font-family="Consolas, monospace" fill="#0f766e">• 最高：数字 1（1126/1135 = 99.21%）</text>
+      <text x="22" y="373" font-size="10.5" font-family="Consolas, monospace" fill="#0f766e">• 最低：数字 5（ 863/ 892 = 96.73%）</text>
+      <text x="22" y="392" font-size="10.5" font-family="Consolas, monospace" fill="#0f766e">• 次低：数字 8（ 938/ 974 = 96.30%）</text>
+    </g>
+
+    
+    <g transform="translate(20, 444)">
+      <rect x="0" y="0" width="1140" height="38" rx="8" fill="#0f172a" />
+      <text x="570" y="24" text-anchor="middle" font-size="11.8" font-weight="800" fill="#fde68a">
+        纯 NumPy 3 层 MLP（109,386 参数）主对角线高度集中（97.50%），错误集中在 4↔9、7→9/2/1、8→0、5→3 等形态相近数字对。
+      </text>
+    </g>
+  </g>
+</svg>
