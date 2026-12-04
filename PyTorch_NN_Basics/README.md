@@ -8,6 +8,27 @@
 
 ![environment](./images/environment.svg)
 
+脚本中显式写了自适应设备选择：
+
+```python
+device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+```
+
+- **无 GPU（纯 CPU）时**：脚本会自动回退到 `cpu` 运行，完整执行 10 个 Epoch 训练、验证、双轨存档与测试集评估（对于 10.9 万参数的 3 层 MLP，纯 CPU 跑 10 轮通常也只需十几秒到数十秒）。
+
+  **有 GPU（如 RTX 3090 / 4080 / 4090）时**：脚本会自动把模型与每个 Batch 的张量搬运到 `cuda`，并开启 `pin_memory=True` 与 `non_blocking=True` 异步主机到设备传输，显著缩短单轮训练耗时。
+
+若是在在 Linux / Windows 物理机或容器中使用 NVIDIA GPU 运行该脚本，需要上下两层软件栈配合（缺一不可）：
+
+1. **宿主机内核与驱动层（系统级，不可仅靠 `pip` 安装）**
+   - **NVIDIA 显卡驱动（NVIDIA Driver）与内核模块（`nvidia.ko`、`nvidia_uvm.ko`）**：负责识别物理 GPU、管理设备节点（`/dev/nvidia*`）并向上提供驱动接口，可通过 `nvidia-smi` 验证。
+   - *（若在 Docker / Kubernetes 中运行）*：还需宿主机安装 **NVIDIA Container Toolkit**（及 K8s 侧的 NVIDIA Device Plugin），把 GPU 设备和驱动库挂载进容器。
+2. **Python 环境内的 CUDA 加速版 PyTorch 生态（用户态，可通过 `pip` / `conda` 安装）**
+   - **CUDA 版 `torch` 与 `torchvision`**：安装官方带 CUDA 标记的 wheel（如 `cu124`）时，`pip` 会自动拉取用户态 GPU 计算与运行时子包（无需在系统里手动装完整版 CUDA Toolkit 也能跑通脚本）：
+     - **`nvidia-cuda-runtime-cu12`**：CUDA 运行时环境与上下文/显存调度接口。
+     - **`nvidia-cublas-cu12` / `nvidia-cudnn-cu12`**：线性层矩阵乘法（GEMM）与神经网络算子加速库（本脚本 3 层 `nn.Linear` 的核心算力来源）。
+     - **`nvidia-curand-cu12` / `nvidia-nccl-cu12` / `triton`**：GPU 随机数生成、通信原语与底层内核编译支持。
+
 ### 准备隔离虚拟环境
 
 假设系统已安装 `conda`（Miniconda）。建议为该基于PyTorch的实验创建独立环境（例如 `numpy-pytorch`），避免污染全局或已有框架环境：
