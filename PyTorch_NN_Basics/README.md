@@ -8,7 +8,7 @@
 
 ![environment](./images/environment.svg)
 
-脚本中显式写了自适应设备选择：
+脚本中显式写了自适应设备选择，有无GPU均可执行：
 
 ```python
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -94,7 +94,7 @@ torch: 2.15.0+cu132 | torchvision: 0.29.2+cu132 | cuda: True
 
   ![pytorch-mlp](./images/pytorch-mlp.svg)
 
-* **`reset_parameters(seed)`**：使用独立 `torch.Generator` 按各层 `fan_in` 执行 He 正态初始化（标准差 $\sqrt{2 / \text{fan\_in}}$）并将偏置置零，对齐纯 NumPy 版本的初始化设定。
+* **`reset_parameters(seed)`**：使用独立 `torch.Generator` 按各层 `fan_in` 执行 He 正态初始化并将偏置置零，对齐纯 NumPy 版本的初始化设定。
 
 * **`count_params()`**：逐层统计 `Linear 1`、`Linear 2`、`Linear 3` 与 `Total` 参数数量，便于核对网络规格。
 
