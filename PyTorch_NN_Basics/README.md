@@ -199,6 +199,63 @@ PyTorch 训练启动后，重点盯住**数据与设备状态、指标收敛与�
 
 
 
+#### 同NumPy实现的区别
+
+**1. 模型定义：`__init__` 里的手工簿记 → 声明式搭积木**
+
+NumPy 版要自己创建并管理 6 个 ndarray、写 He 初始化公式、前向里手工索引。PyTorch 版：
+
+```python
+self.fc1 = nn.Linear(784, 128)
+self.relu1 = nn.ReLU()
+```
+
+存储、形状、参数登记一次完成，`forward` 只剩三行组合逻辑。`count_params` 也从手写 `W.size + b.size` 变成 `sum(p.numel() for p in ...)`。值得注意的是它**保留了 `reset_parameters` 手写 He 初始化**——为了和 NumPy 版严格对齐，实际上用默认初始化即可，这属于有意控制变量。
+
+**2. 损失函数：手写数值稳定 softmax+交叉熵 → 一行 `nn.CrossEntropyLoss()`**
+
+NumPy 版的 `softmax_cross_entropy` 有 13 行：max 平移、exp、归一化、clip 防 log(0)、softmax 梯度推导（`probs - onehot`）。PyTorch 版一行声明，融合实现数值稳定，且梯度也无需你推导——它作为 autograd 图的一个节点参与反向。
+
+**3. 反向传播：手推链式法则 → `loss.backward()`**
+
+这是差异最悬殊的部分。NumPy 的 `backward_and_step` 有 20 多行：逐层转置矩阵乘、ReLU 掩码 `(z > 0)`、每层的 dW/db 累加。PyTorch 版这个函数**整个消失了**，训练循环里是标准的四步：
+
+```python
+optimizer.zero_grad(set_to_none=True)
+logits = model(bx)
+loss = criterion(logits, by)
+loss.backward()
+optimizer.step()
+```
+
+梯度自动流入每个参数的 `.grad`，转置方向、链式次序、批归一化（loss 默认 mean）全部内化。`self.cache` 那种手工缓存中间激活的簿记结构也随之消失。
+
+**4. 优化器：内嵌 SGD 更新 → `torch.optim.SGD`**
+
+NumPy 版把更新规则硬编码在反向函数尾部（`W3 -= lr * dW3` × 6 行）；PyTorch 版一行声明，且 `optimizer.state_dict()` 让优化器状态可以随 checkpoint 一起保存——NumPy 版只有参数，SGD 恰好无状态所以看不出差别，换 Adam 就会立刻暴露这个差距。
+
+**5. 数据管线：`iter_batches` 生成器 → `DataLoader`**
+
+NumPy 版手写了 shuffle 生成器（`gen.permutation`）和切片循环；PyTorch 版用 `TensorDataset` + `DataLoader` 声明式完成 shuffle（带独立 seed 的 generator）、batch、并预留了 `pin_memory` / `non_blocking` 的 GPU 传输加速通道。
+
+**6. 评估与推理：无防护 → `model.eval()` + `@torch.no_grad()`**
+
+NumPy 版评估时照常算梯度（白算，且污染不了什么因为根本没有图）；PyTorch 版用 `model.eval()` 切换模式、`@torch.no_grad()` 切断图构建——这是结构性支持，前面第七页对照表里“评估/推理”那行的 △ 含义正在于此。
+
+**7. 设备：CPU 钉死 → 一行上 GPU**
+
+`device = torch.device("cuda" if available else "cpu")` + `model.to(device)` + `bx.to(device)`，同一份代码自动获得 GPU 加速。NumPy 版没有这个概念。
+
+**8. 存档：手工打包字典 → `state_dict`**
+
+NumPy 版要逐个 `model.W1.copy()` 组装 payload；PyTorch 版 `model.state_dict()` 一条命令导出全部参数（`detach().cpu().clone()` 替代显式 copy 防引用污染），且 key 命名规范（`fc1.weight`），与模型结构解耦。
+
+**9. 一个反向观察：什么没有被简化？**
+
+这两份代码对照也能清楚看到 PyTorch 的边界——正好印证前面的讨论：**训练循环骨架（epochs/batches、指标累计、best/last 双轨逻辑）一行没少**，仍是手写。数据加载函数也只是换了 API，流程复杂度相当。再往上消灭这部分，才是 Lightning/HF Trainer 的地盘。
+
+
+
 ### 独立推理评估
 
 前面的模型训练并保存完成后，可以对其进行推理和评估。相关代码保存于独立的 PyTorch 推理与评估脚本（`eval_best_model_pytorch.py`）中，可用于在新的 Python 进程中加载前面训练生成的 `checkpoints_pytorch/best_model.pt`，完成权重校验、固定样本预测与测试集独立评估。
