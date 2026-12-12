@@ -1,0 +1,294 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 560" width="980" height="560" style="font-family: -apple-system, BlinkMacSystemFont, &#39;Segoe UI&#39;, Roboto, &#39;Noto Sans CJK SC&#39;, &#39;PingFang SC&#39;, &#39;Microsoft YaHei&#39;, sans-serif; background-color: #ffffff;">
+  <defs>
+    <marker id="arr-3d" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#334155" />
+    </marker>
+    <clipPath id="plot-3d-clip">
+      <rect x="34" y="42" width="592" height="452" rx="10" />
+    </clipPath>
+
+    
+    <pattern id="hidden-micro-watermark" width="36" height="36" patternUnits="userSpaceOnUse">
+      <circle cx="6" cy="6" r="0.7" fill="#cbd5e1" fill-opacity="0.14" />
+      <circle cx="18" cy="12" r="0.55" fill="#94a3b8" fill-opacity="0.11" />
+      <circle cx="30" cy="18" r="0.7" fill="#cbd5e1" fill-opacity="0.14" />
+      <circle cx="12" cy="26" r="0.6" fill="#94a3b8" fill-opacity="0.12" />
+      <circle cx="26" cy="31" r="0.55" fill="#cbd5e1" fill-opacity="0.13" />
+    </pattern>
+
+    
+    <pattern id="visible-tiled-watermark" width="320" height="220" patternUnits="userSpaceOnUse" patternTransform="rotate(-24)">
+      <text x="28" y="88" font-size="15" font-weight="700" letter-spacing="1.5" fill="#0f172a" fill-opacity="0.055">
+        马哥教育 · AI Infra
+      </text>
+      <text x="175" y="186" font-size="13" font-weight="600" letter-spacing="1.2" fill="#1e293b" fill-opacity="0.045">
+        马哥教育 · AI Infra
+      </text>
+    </pattern>
+
+    <style>
+      /* 50 个 Epoch 全程拟合演变（6 个关键阶段，12s 循环，每阶段 2s）：
+         等轴投影映射（原点 (x1=0, x2=0, y=0) 位于 (255, 355)）：
+         dx1 = (54, -22) 每单位 x1
+         dx2 = (44, 24)  每单位 x2
+         dy  = (0, -42)  每单位 y
+         目标规律: y = max(0, 2*x1 - x2 + 0.5) -&gt; w1=2.00, w2=-1.00, b=0.50
+      */
+      .ep-0 { animation: epAnim0 12s infinite; }
+      .ep-1 { animation: epAnim1 12s infinite; }
+      .ep-5 { animation: epAnim5 12s infinite; }
+      .ep-10 { animation: epAnim10 12s infinite; }
+      .ep-25 { animation: epAnim25 12s infinite; }
+      .ep-50 { animation: epAnim50 12s infinite; }
+
+      .tb-0 { animation: tbAnim0 12s infinite; }
+      .tb-1 { animation: tbAnim1 12s infinite; }
+      .tb-5 { animation: tbAnim5 12s infinite; }
+      .tb-10 { animation: tbAnim10 12s infinite; }
+      .tb-25 { animation: tbAnim25 12s infinite; }
+      .tb-50 { animation: tbAnim50 12s infinite; }
+
+      @keyframes epAnim0 { 0%, 16.5% { opacity: 1; } 16.6%, 100% { opacity: 0; } }
+      @keyframes epAnim1 { 0%, 16.5% { opacity: 0; } 16.6%, 33.2% { opacity: 1; } 33.3%, 100% { opacity: 0; } }
+      @keyframes epAnim5 { 0%, 33.2% { opacity: 0; } 33.3%, 49.9% { opacity: 1; } 50.0%, 100% { opacity: 0; } }
+      @keyframes epAnim10 { 0%, 49.9% { opacity: 0; } 50.0%, 66.5% { opacity: 1; } 66.6%, 100% { opacity: 0; } }
+      @keyframes epAnim25 { 0%, 66.5% { opacity: 0; } 66.6%, 83.2% { opacity: 1; } 83.3%, 100% { opacity: 0; } }
+      @keyframes epAnim50 { 0%, 83.2% { opacity: 0; } 83.3%, 100% { opacity: 1; } }
+
+      @keyframes tbAnim0 { 0%, 16.5% { fill: #dbeafe; } 16.6%, 100% { fill: #ffffff; } }
+      @keyframes tbAnim1 { 0%, 16.5% { fill: #ffffff; } 16.6%, 33.2% { fill: #fef3c7; } 33.3%, 100% { fill: #ffffff; } }
+      @keyframes tbAnim5 { 0%, 33.2% { fill: #ffffff; } 33.3%, 49.9% { fill: #fef3c7; } 50.0%, 100% { fill: #ffffff; } }
+      @keyframes tbAnim10 { 0%, 49.9% { fill: #ffffff; } 50.0%, 66.5% { fill: #fef3c7; } 66.6%, 100% { fill: #ffffff; } }
+      @keyframes tbAnim25 { 0%, 66.5% { fill: #ffffff; } 66.6%, 83.2% { fill: #fef3c7; } 83.3%, 100% { fill: #ffffff; } }
+      @keyframes tbAnim50 { 0%, 83.2% { fill: #ffffff; } 83.3%, 100% { fill: #dcfce7; } }
+    </style>
+  </defs>
+
+  
+  <rect x="0" y="0" width="980" height="560" fill="#f8fafc" />
+  <rect x="0" y="0" width="980" height="560" fill="url(#hidden-micro-watermark)" />
+  <rect x="10" y="10" width="960" height="540" rx="12" fill="none" stroke="#cbd5e1" stroke-width="1.5" />
+
+  
+  <rect x="34" y="42" width="592" height="452" rx="10" fill="#ffffff" fill-opacity="0.78" stroke="#cbd5e1" stroke-width="1.2" />
+
+  <g clip-path="url(#plot-3d-clip)">
+    
+    <g stroke="#e2e8f0" stroke-width="1" fill="none">
+      
+      <line x1="201" y1="377" x2="311" y2="437" />
+      <line x1="255" y1="355" x2="365" y2="415" />
+      <line x1="309" y1="333" x2="419" y2="393" />
+      <line x1="363" y1="311" x2="473" y2="371" />
+      <line x1="417" y1="289" x2="527" y2="349" />
+      
+      <line x1="201" y1="377" x2="417" y2="289" />
+      <line x1="245" y1="401" x2="461" y2="313" />
+      <line x1="289" y1="425" x2="505" y2="337" />
+      <line x1="333" y1="449" x2="549" y2="361" />
+    </g>
+
+    
+    <polygon points="201,377 417,289 527,349 311,437" fill="#f1f5f9" fill-opacity="0.45" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4,3" />
+
+    
+    <line x1="255" y1="355" x2="455" y2="273" stroke="#334155" stroke-width="2" marker-end="url(#arr-3d)" />
+    <text x="462" y="270" font-size="12" font-weight="800" fill="#0f172a">x₁</text>
+
+    <line x1="255" y1="355" x2="382" y2="424" stroke="#334155" stroke-width="2" marker-end="url(#arr-3d)" />
+    <text x="388" y="434" font-size="12" font-weight="800" fill="#0f172a">x₂</text>
+
+    <line x1="255" y1="355" x2="255" y2="75" stroke="#334155" stroke-width="2" marker-end="url(#arr-3d)" />
+    <text x="242" y="68" font-size="12" font-weight="800" fill="#0f172a">y (预测/目标)</text>
+
+    
+    
+    <g stroke="#64748b" stroke-width="1.5" stroke-dasharray="5,4" fill="none">
+      <line x1="255" y1="355" x2="417" y2="121" />
+      <line x1="363" y1="311" x2="417" y2="121" />
+      <line x1="417" y1="121" x2="527" y2="153" />
+    </g>
+    <text x="458" y="114" font-size="10.5" font-weight="700" fill="#475569">目标折面: max(0, 2x₁ - x₂ + 0.5)</text>
+
+    
+    
+    <g class="ep-0" fill="#2563eb" fill-opacity="0.14" stroke="#2563eb" stroke-width="1.8">
+      <polygon points="201,377 363,311 417,264 255,330" />
+      <polygon points="363,311 417,341 471,294 417,264" />
+      <line x1="201" y1="377" x2="255" y2="330" />
+      <line x1="363" y1="311" x2="417" y2="264" />
+    </g>
+
+    
+    <g class="ep-1" opacity="0" fill="#2563eb" fill-opacity="0.16" stroke="#2563eb" stroke-width="1.8">
+      <polygon points="201,377 363,311 417,196 255,262" />
+      <polygon points="363,311 417,341 471,226 417,196" />
+      <line x1="201" y1="377" x2="255" y2="262" />
+      <line x1="363" y1="311" x2="417" y2="196" />
+    </g>
+
+    
+    <g class="ep-5" opacity="0" fill="#2563eb" fill-opacity="0.18" stroke="#2563eb" stroke-width="1.9">
+      <polygon points="201,377 363,311 417,154 255,220" />
+      <polygon points="363,311 417,341 471,184 417,154" />
+      <line x1="201" y1="377" x2="255" y2="220" />
+      <line x1="363" y1="311" x2="417" y2="154" />
+    </g>
+
+    
+    <g class="ep-10" opacity="0" fill="#2563eb" fill-opacity="0.2" stroke="#2563eb" stroke-width="2">
+      <polygon points="201,377 363,311 417,135 255,201" />
+      <polygon points="363,311 417,341 471,165 417,135" />
+      <line x1="201" y1="377" x2="255" y2="201" />
+      <line x1="363" y1="311" x2="417" y2="135" />
+    </g>
+
+    
+    <g class="ep-25" opacity="0" fill="#0d9488" fill-opacity="0.2" stroke="#0d9488" stroke-width="2.1">
+      <polygon points="201,377 363,311 417,123 255,189" />
+      <polygon points="363,311 417,341 471,153 417,123" />
+      <line x1="201" y1="377" x2="255" y2="189" />
+      <line x1="363" y1="311" x2="417" y2="123" />
+    </g>
+
+    
+    <g class="ep-50" opacity="0" fill="#059669" fill-opacity="0.22" stroke="#059669" stroke-width="2.3">
+      <polygon points="201,377 363,311 417,121 255,187" />
+      <polygon points="363,311 417,341 471,151 417,121" />
+      <line x1="201" y1="377" x2="255" y2="187" />
+      <line x1="363" y1="311" x2="417" y2="121" />
+    </g>
+
+    
+    
+    <circle cx="157" cy="353" r="5" fill="#059669" stroke="#ffffff" stroke-width="1.4" />
+    <text x="150" y="370" text-anchor="end" font-size="10" font-weight="700" fill="#065f46">#1 (-1,-1,0)</text>
+
+    
+    <line x1="353" y1="357" x2="353" y2="294" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3,2" />
+    <circle cx="353" cy="294" r="5" fill="#059669" stroke="#ffffff" stroke-width="1.4" />
+    <text x="362" y="293" font-size="10" font-weight="700" fill="#065f46">#2 (1,1,1.5)</text>
+
+    
+    <line x1="363" y1="311" x2="363" y2="122" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3,2" />
+    <circle cx="363" cy="122" r="5" fill="#059669" stroke="#ffffff" stroke-width="1.4" />
+    <text x="372" y="121" font-size="10" font-weight="700" fill="#065f46">#3 (2,0,4.5)</text>
+
+    
+    <line x1="370" y1="392" x2="370" y2="413" stroke="#e11d48" stroke-width="1.2" stroke-dasharray="3,2" />
+    <circle cx="370" cy="413" r="5" fill="#d97706" stroke="#ffffff" stroke-width="1.4" />
+    <text x="379" y="416" font-size="10" font-weight="700" fill="#92400e">#4 (0.5,2,-0.5)</text>
+
+    
+    <line x1="461" y1="313" x2="461" y2="82" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3,2" />
+    <circle cx="461" cy="82" r="5" fill="#059669" stroke="#ffffff" stroke-width="1.4" />
+    <text x="470" y="81" font-size="10" font-weight="700" fill="#065f46">#5 (3,1,5.5)</text>
+  </g>
+
+  
+  <g transform="translate(642, 42)">
+    <rect x="0" y="0" width="312" height="452" rx="10" fill="#ffffff" fill-opacity="0.86" stroke="#cbd5e1" stroke-width="1.4" />
+    <rect x="12" y="12" width="288" height="28" rx="6" fill="#0f172a" />
+    <text x="156" y="31" text-anchor="middle" font-size="12" font-weight="800" fill="#ffffff">全 50 Epoch 三维拟合轨迹（lr = 0.02）</text>
+
+    
+    <rect x="12" y="48" width="288" height="72" rx="7" fill="#f0fdf4" stroke="#86efac" />
+    <g class="ep-0">
+      <text x="22" y="68" font-size="11.5" font-weight="800" fill="#1e3a8a">Epoch 0（初始状态 | step = 0）</text>
+      <text x="22" y="88" font-size="10.2" font-family="Consolas, monospace" fill="#0f172a">w1=0.5000, w2=-0.2000, b=0.0000</text>
+      <text x="22" y="107" font-size="10" fill="#475569">折面平缓且偏低，与目标折面差距较大</text>
+    </g>
+    <g class="ep-1" opacity="0">
+      <text x="22" y="68" font-size="11.5" font-weight="800" fill="#b45309">Epoch 1（第 1 轮完 | step = 5）</text>
+      <text x="22" y="88" font-size="10.2" font-family="Consolas, monospace" fill="#0f172a">w1=1.1802, w2=-0.0884, b=0.2773</text>
+      <text x="22" y="107" font-size="10" fill="#334155">正样本快速拉升 x1 权重，折面开始抬高</text>
+    </g>
+    <g class="ep-5" opacity="0">
+      <text x="22" y="68" font-size="11.5" font-weight="800" fill="#b45309">Epoch 5（第 5 轮完 | step = 25）</text>
+      <text x="22" y="88" font-size="10.2" font-family="Consolas, monospace" fill="#0f172a">w1=1.7431, w2=-0.5618, b=0.3914</text>
+      <text x="22" y="107" font-size="10" fill="#334155">x2 权重逐步转负，折面倾斜角明显靠拢</text>
+    </g>
+    <g class="ep-10" opacity="0">
+      <text x="22" y="68" font-size="11.5" font-weight="800" fill="#b45309">Epoch 10（日志节点 | step = 50）</text>
+      <text x="22" y="88" font-size="10.2" font-family="Consolas, monospace" fill="#0f172a">w1=1.8845, w2=-0.7682, b=0.4426</text>
+      <text x="22" y="107" font-size="10" fill="#334155">三参数逼近 (2.0, -1.0, 0.5)，更新步幅收窄</text>
+    </g>
+    <g class="ep-25" opacity="0">
+      <text x="22" y="68" font-size="11.5" font-weight="800" fill="#0f766e">Epoch 25（日志节点 | step = 125）</text>
+      <text x="22" y="88" font-size="10.2" font-family="Consolas, monospace" fill="#0f172a">w1=1.9886, w2=-0.9764, b=0.4912</text>
+      <text x="22" y="107" font-size="10" fill="#0f766e">拟合折面与目标折面高度贴合，误差极小</text>
+    </g>
+    <g class="ep-50" opacity="0">
+      <text x="22" y="68" font-size="11.5" font-weight="800" fill="#047857">Epoch 50（训练结束 | step = 250）</text>
+      <text x="22" y="88" font-size="10.2" font-family="Consolas, monospace" fill="#0f172a">w1=1.9997, w2=-0.9993, b=0.4997</text>
+      <text x="22" y="107" font-size="10" fill="#047857">收敛至 max(0, 2x₁ - x₂ + 0.5) 真实规律</text>
+    </g>
+
+    
+    <text x="16" y="141" font-size="11.5" font-weight="800" fill="#0f172a">关键 Epoch 参数演变对照</text>
+    <rect x="12" y="149" width="288" height="22" rx="4" fill="#e2e8f0" />
+    <text x="20" y="164" font-size="9.5" font-weight="700" fill="#1e293b">Epoch</text>
+    <text x="68" y="164" font-size="9.5" font-weight="700" fill="#1e293b">Step</text>
+    <text x="116" y="164" font-size="9.5" font-weight="700" fill="#1e293b">w₁</text>
+    <text x="172" y="164" font-size="9.5" font-weight="700" fill="#1e293b">w₂</text>
+    <text x="234" y="164" font-size="9.5" font-weight="700" fill="#1e293b">b</text>
+
+    <rect class="tb-0" x="12" y="174" width="288" height="26" rx="4" fill="#ffffff" stroke="#e2e8f0" />
+    <text x="20" y="191" font-size="9.5" font-family="Consolas, monospace" fill="#0f172a">0</text>
+    <text x="68" y="191" font-size="9.5" font-family="Consolas, monospace" fill="#475569">0</text>
+    <text x="116" y="191" font-size="9.5" font-family="Consolas, monospace" fill="#0f172a">0.500</text>
+    <text x="172" y="191" font-size="9.5" font-family="Consolas, monospace" fill="#0f172a">-0.200</text>
+    <text x="234" y="191" font-size="9.5" font-family="Consolas, monospace" fill="#0f172a">0.000</text>
+
+    <rect class="tb-1" x="12" y="203" width="288" height="26" rx="4" fill="#ffffff" stroke="#e2e8f0" />
+    <text x="20" y="220" font-size="9.5" font-family="Consolas, monospace" fill="#0f172a">1</text>
+    <text x="68" y="220" font-size="9.5" font-family="Consolas, monospace" fill="#475569">5</text>
+    <text x="116" y="220" font-size="9.5" font-family="Consolas, monospace" fill="#0f172a">1.180</text>
+    <text x="172" y="220" font-size="9.5" font-family="Consolas, monospace" fill="#0f172a">-0.088</text>
+    <text x="234" y="220" font-size="9.5" font-family="Consolas, monospace" fill="#0f172a">0.277</text>
+
+    <rect class="tb-5" x="12" y="232" width="288" height="26" rx="4" fill="#ffffff" stroke="#e2e8f0" />
+    <text x="20" y="249" font-size="9.5" font-family="Consolas, monospace" fill="#0f172a">5</text>
+    <text x="68" y="249" font-size="9.5" font-family="Consolas, monospace" fill="#475569">25</text>
+    <text x="116" y="249" font-size="9.5" font-family="Consolas, monospace" fill="#0f172a">1.743</text>
+    <text x="172" y="249" font-size="9.5" font-family="Consolas, monospace" fill="#0f172a">-0.562</text>
+    <text x="234" y="249" font-size="9.5" font-family="Consolas, monospace" fill="#0f172a">0.391</text>
+
+    <rect class="tb-10" x="12" y="261" width="288" height="26" rx="4" fill="#ffffff" stroke="#e2e8f0" />
+    <text x="20" y="278" font-size="9.5" font-family="Consolas, monospace" fill="#0f172a">10</text>
+    <text x="68" y="278" font-size="9.5" font-family="Consolas, monospace" fill="#475569">50</text>
+    <text x="116" y="278" font-size="9.5" font-family="Consolas, monospace" fill="#0f172a">1.885</text>
+    <text x="172" y="278" font-size="9.5" font-family="Consolas, monospace" fill="#0f172a">-0.768</text>
+    <text x="234" y="278" font-size="9.5" font-family="Consolas, monospace" fill="#0f172a">0.443</text>
+
+    <rect class="tb-25" x="12" y="290" width="288" height="26" rx="4" fill="#ffffff" stroke="#e2e8f0" />
+    <text x="20" y="307" font-size="9.5" font-family="Consolas, monospace" fill="#0f172a">25</text>
+    <text x="68" y="307" font-size="9.5" font-family="Consolas, monospace" fill="#475569">125</text>
+    <text x="116" y="307" font-size="9.5" font-family="Consolas, monospace" fill="#0f172a">1.989</text>
+    <text x="172" y="307" font-size="9.5" font-family="Consolas, monospace" fill="#0f172a">-0.976</text>
+    <text x="234" y="307" font-size="9.5" font-family="Consolas, monospace" fill="#0f172a">0.491</text>
+
+    <rect class="tb-50" x="12" y="319" width="288" height="26" rx="4" fill="#ffffff" stroke="#e2e8f0" />
+    <text x="20" y="336" font-size="9.5" font-family="Consolas, monospace" font-weight="700" fill="#047857">50</text>
+    <text x="68" y="336" font-size="9.5" font-family="Consolas, monospace" fill="#047857">250</text>
+    <text x="116" y="336" font-size="9.5" font-family="Consolas, monospace" font-weight="700" fill="#047857">2.000</text>
+    <text x="172" y="336" font-size="9.5" font-family="Consolas, monospace" font-weight="700" fill="#047857">-1.000</text>
+    <text x="234" y="336" font-size="9.5" font-family="Consolas, monospace" font-weight="700" fill="#047857">0.500</text>
+
+    
+    <rect x="12" y="358" width="288" height="82" rx="7" fill="#fffbeb" stroke="#fcd34d" />
+    <text x="22" y="377" font-size="11" font-weight="800" fill="#92400e">三维折面收敛要点</text>
+    <text x="22" y="395" font-size="10" fill="#334155">• 平面 z = w₁x₁ + w₂x₂ + b 经 ReLU 截断为折面</text>
+    <text x="22" y="412" font-size="10" fill="#334155">• z ≤ 0 区域输出为 0 且 dp_dz=0，不回传梯度</text>
+    <text x="22" y="429" font-size="10" fill="#334155">• 50 轮共 250 步后折面稳步贴合目标折面</text>
+  </g>
+
+  
+  <rect x="10" y="10" width="960" height="540" rx="12" fill="url(#visible-tiled-watermark)" pointer-events="none" />
+
+  
+  <rect x="34" y="502" width="920" height="32" rx="7" fill="#0f172a" />
+  <text x="494" y="522" text-anchor="middle" font-size="11" font-weight="700" fill="#fde68a">
+    (x₁, x₂, y) 三维拟合演变：50 个 Epoch（250 步）内 ReLU 折面从初始 (0.5, -0.2, 0.0) 逐步收敛至 max(0, 2x₁ - x₂ + 0.5)。
+  </text>
+</svg>
