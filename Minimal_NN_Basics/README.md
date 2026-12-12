@@ -188,8 +188,6 @@ for epoch in range(1, epochs + 1):
 
 4. **误差与梯度计算（`err`、`grad_w`、`grad_b`）**：以单样本平方误差 $L = (p - y)^2$ 为隐含损失，按链式法则计算：
 
-$$\frac{\partial L}{\partial p} = 2(p - y), \quad \frac{\partial L}{\partial z} = 2(p - y)\cdot \text{dp\_dz}, \quad \frac{\partial L}{\partial w} = 2(p - y)\cdot \text{dp\_dz}\cdot x, \quad \frac{\partial L}{\partial b} = 2(p - y)\cdot \text{dp\_dz}$$
-
 ```math
 \frac{\partial L}{\partial p} = 2(p - y), \quad \frac{\partial L}{\partial z} = 2(p - y)\cdot \text{dp\_dz}, \quad \frac{\partial L}{\partial w} = 2(p - y)\cdot \text{dp\_dz}\cdot x, \quad \frac{\partial L}{\partial b} = 2(p - y)\cdot \text{dp\_dz}
 ```
@@ -283,9 +281,11 @@ for epoch in range(1, epochs + 1):
 
 - **误差与链式法则更新**：以单样本平方误差 $L = (p - y)^2$ 为隐含损失，先算误差 `err = p - y`，再按 
 
-$\frac{\partial L}{\partial z} = 2 \cdot \text{err} \cdot \text{dp\_dz}$
+  ```mathematica
+  \frac{\partial L}{\partial z} = 2 \cdot \text{err} \cdot \text{dp\_dz}
+  ```
 
-分别乘以 `x1`、`x2`、`1` 得到对 `w1`、`w2`、`b` 的梯度，并立即执行梯度下降更新（下一条样本随即使用刚更新的参数）。
+​	分别乘以 `x1`、`x2`、`1` 得到对 `w1`、`w2`、`b` 的梯度，并立即执行梯度下降更新（下一条样本随即使用刚更新的参数）。
 
 
 
