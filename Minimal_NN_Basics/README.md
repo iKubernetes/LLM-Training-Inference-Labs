@@ -191,6 +191,8 @@ for epoch in range(1, epochs + 1):
 $$\frac{\partial L}{\partial p} = 2(p - y), \quad \frac{\partial L}{\partial z} = 2(p - y)\cdot \text{dp\_dz}, \quad \frac{\partial L}{\partial w} = 2(p - y)\cdot \text{dp\_dz}\cdot x, \quad \frac{\partial L}{\partial b} = 2(p - y)\cdot \text{dp\_dz}$$
 
 
+
+
 5. **立即更新参数（`w -= lr * grad_w`、`b -= lr * grad_b`）**：每处理完 1 条样本就立刻更新 `w` 和 `b`，下一条样本随即使用刚更新的参数参与计算。
 
 
@@ -275,8 +277,11 @@ for epoch in range(1, epochs + 1):
 
 * **ReLU 前向与导数门控（`p`、`dp_dz`）**：当 `z > 0.0` 时，输出 `p = z` 且局部导数门控 `dp_dz = 1.0`，梯度正常回传；当 `z <= 0.0` 时，前向输出被截断为 `0.0`，同时 `dp_dz = 0.0` 关闭梯度通路，本步 `w1`、`w2`、`b` 不会发生更新。
 
+- **误差与链式法则更新**：以单样本平方误差 $L = (p - y)^2$ 为隐含损失，先算误差 `err = p - y`，再按 
 
-* **误差与链式法则更新**：以单样本平方误差 $L = (p - y)^2$ 为隐含损失，先算误差 `err = p - y`，再按 $\frac{\partial L}{\partial z} = 2 \cdot \text{err} \cdot \text{dp\_dz}$ 分别乘以 `x1`、`x2`、`1` 得到对 `w1`、`w2`、`b` 的梯度，并立即执行梯度下降更新（下一条样本随即使用刚更新的参数）。
+$\frac{\partial L}{\partial z} = 2 \cdot \text{err} \cdot \text{dp\_dz}$ 
+
+分别乘以 `x1`、`x2`、`1` 得到对 `w1`、`w2`、`b` 的梯度，并立即执行梯度下降更新（下一条样本随即使用刚更新的参数）。
 
 
 
