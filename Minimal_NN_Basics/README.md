@@ -5,6 +5,7 @@
 - 01_train_minimal.py：不依赖任何第三方库、用纯 Python 实现的一维线性回归（y = wx + b）极简训练脚本。采用逐样本立即更新（即 Batch Size = 1 的在线/随机梯度更新模式），可完整跑通“前向预测 → 计算误差与梯度 → 更新参数”的训练闭环。
 - 02_single_neuron_relu_hinge.py： 带 ReLU 激活函数的单神经元回归模型，通过逐样本在线梯度更新（Batch Size = 1），拟合分段线性“折线目标” $\max(0, 2x - 2)$ 的极简训练闭环。
 - 03_single_relu_neuron_2in_1out_regression.py：带 ReLU 激活函数的单神经元回归模型，两个输入特征。
+- 04_minimal_linear_train_val_ckpt.py：基于最初的 脚本1（补充样本后划分为 训练 / 验证 / 测试集），给出一段保持极简格式、同时完整串联 训练 → 验证 → 存读 → 监控 闭环的纯 Python 脚本。
 
 
 
@@ -289,7 +290,7 @@ for epoch in range(1, epochs + 1):
 
 
 
-### 3. 阶段性日志输出
+#### 3. 阶段性日志输出
 
 ```python
     if epoch in (1, 10, 25, 50):
@@ -298,6 +299,87 @@ for epoch in range(1, epochs + 1):
 ```
 
 * 仅在第 `1、10、25、50` 轮结束时打印当前 `epoch`、累计 `step`（分别为 `5、50、125、250`）以及参数 `w1、w2、b`（保留 4 位小数），直观展示参数向 `(2.0, -1.0, 0.5)` 收敛的轨迹。
+
+
+
+### 04_minimal_linear_train_val_ckpt.py
+
+这段纯 Python 脚本是在脚本1维线性回归逐样本更新脚本的基础上，用极简方式串联起 **“数据切分 → 逐样本训练 → 周期验证 → 内存级双轨快照与监控记录 → 最优快照恢复与测试集评估”** 的最小工程闭环。
+
+
+
+#### 1. 数据扩充、三集切分与 MSE 评估函数
+
+```python
+all_samples = [
+    (0.5, 2.0), (1.0, 3.0), (1.5, 4.0), (2.0, 5.0),
+    (2.5, 6.0), (3.0, 7.0), (3.5, 8.0), (4.0, 9.0),
+    (4.5, 10.0), (5.0, 11.0), (5.5, 12.0), (6.0, 13.0),
+]
+train_data, val_data, test_data = all_samples[:8], all_samples[8:10], all_samples[10:]
+
+def mse(data, w, b):
+    return sum((w * x + b - y) ** 2 for x, y in data) / len(data)
+
+```
+
+* **样本扩充与切分**：将原本 4 条样本扩充至 12 条均满足 $y = 2x + 1$ 的点，并按 `8 : 2 : 2` 切片拆分为 `train_data`、`val_data` 和 `test_data`，把拟合数据、调优/选优参考集与最终测试集隔离开。
+* **全局均方误差函数 `mse(data, w, b)`**：计算给定数据集在当前 `(w, b)` 下的平均平方误差，用于轮末汇总评估训练集、验证集与测试集表现。
+
+#### 2. 状态变量与超参数初始化
+
+```python
+w, b = 0.5, 0.0
+lr, epochs, global_step = 0.03, 30, 0
+best_val_loss, best_ckpt = float("inf"), None
+history = []  # 轻量监控记录：[(epoch, step, train_loss, val_loss, w, b), ...]
+
+```
+
+* **训练超参与步数计数**：设初始参数 `w = 0.5, b = 0.0`、学习率 `lr = 0.03`、训练轮数 `epochs = 30`、全局更新步数 `global_step = 0`（每轮 8 条训练样本，30 轮共更新 `240` 步）。
+* **最优存档与监控容器**：`best_val_loss` 初始化为正无穷大，用来追踪验证集误差的历史最低纪录；`best_ckpt` 用于保存最优轮次的参数快照；`history` 列表充当轻量监控日志，记录每轮的进度、双边 Loss 与参数轨迹。
+
+#### 3. 训练、验证、监控与双轨快照循环
+
+```python
+for epoch in range(1, epochs + 1):
+    for x, y in train_data:
+        global_step += 1
+        err = (w * x + b) - y
+        w -= lr * 2.0 * err * x
+        b -= lr * 2.0 * err
+
+    tr_loss = mse(train_data, w, b)
+    va_loss = mse(val_data, w, b)
+    history.append((epoch, global_step, tr_loss, va_loss, w, b))  # 监控留痕
+
+    if va_loss < best_val_loss:
+        best_val_loss = va_loss
+        best_ckpt = {"w": w, "b": b, "epoch": epoch}  # 最佳快照
+
+    if epoch in (1, 10, 20, 30):
+        print(f"ep={epoch:2d} step={global_step:3d} | tr={tr_loss:.4f} val={va_loss:.4f} | w={w:.4f} b={b:.4f}")
+
+last_ckpt = {"w": w, "b": b, "epoch": epochs, "step": global_step}  # 最近检查点
+
+```
+
+* **内层逐样本更新**：仅遍历 `train_data` 中的 8 条样本，每读入 1 条就累加 `global_step`、计算单点误差 `err` 并立即按梯度公式更新 `w` 与 `b`。
+* **轮末验证与监控留痕**：每轮结束后，用当前 `(w, b)` 分别计算 `tr_loss` 与 `va_loss`，并把 `(epoch, global_step, tr_loss, va_loss, w, b)` 追加进 `history`。
+* **内存级双轨快照**：当本轮 `va_loss < best_val_loss` 时，刷新 `best_val_loss` 并将当前 `(w, b, epoch)` 写入 `best_ckpt`；训练结束后，将最终轮状态写入 `last_ckpt`（注意两者都在内存中，尚未写入磁盘文件）。
+* **阶段打印**：在第 `1、10、20、30` 轮结束时输出轮次、累计步数、训练/验证 Loss 以及当前 `w` 和 `b`。
+
+
+
+#### 4. 最优快照恢复与独立测试集评估
+
+```python
+w_best, b_best = best_ckpt["w"], best_ckpt["b"]
+print(f"Best(ep={best_ckpt['epoch']}) -> w={w_best:.4f}, b={b_best:.4f} | Test MSE={mse(test_data, w_best, b_best):.4f}")
+
+```
+
+* 训练循环结束后，从 `best_ckpt` 中取出验证集表现最佳的那组 `(w_best, b_best)`，在未参与训练与选优的 `test_data` 上计算并打印最终 `Test MSE`，完成一次精简版的训练—验证—快照—测试闭环。
 
 
 
