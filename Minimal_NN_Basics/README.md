@@ -281,7 +281,7 @@ for epoch in range(1, epochs + 1):
 
 - **误差与链式法则更新**：以单样本平方误差 $L = (p - y)^2$ 为隐含损失，先算误差 `err = p - y`，再按 
 
-  ```mathematica
+  ```math
   \frac{\partial L}{\partial z} = 2 \cdot \text{err} \cdot \text{dp\_dz}
   ```
 
