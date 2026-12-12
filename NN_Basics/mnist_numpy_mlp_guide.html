@@ -1,0 +1,1952 @@
+<!DOCTYPE html>
+<!-- 暗水印 (Hidden Watermark): 马哥教育 · AI Infra | Copyright © 马哥教育 · AI Infra | All Rights Reserved -->
+<html lang="zh-CN" data-watermark="马哥教育 · AI Infra" data-zwc="‍‌‌‌​‌​​‌‌​‌​‌​​‌‌​‌​‌‌​​‌‌‌​​‌​‌‌​​‌​​‌‌‌​‌​​‌​‌‌‌‌​​‌‌​‌​​‌​‌​‌‌​​‌‌​​‌‌‌‌​‌​​​‌​​​​​‌​‌​‌‌​​‌​​​‌​​​​​‌‌​​​​‌​‌​‌‌​‌‌‌​​‌​​​​​​‌​​​​​‌​‌​​‌​​‌​​‌​​​​​​‌​​‌​​‌​‌‌​‌‌‌​​‌‌​​‌‌​​‌‌‌​​‌​​‌‌​​​​‌‍">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="author" content="马哥教育 · AI Infra" />
+  <meta name="copyright" content="马哥教育 · AI Infra" />
+  <title>马哥教育 · 纯 NumPy 手写 MNIST MLP 全组件解析、逐段注释与工程实践（v6）</title>
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$', '$$'], ['\\[', '\\]']]
+      },
+      svg: {
+        fontCache: 'none'
+      },
+      options: {
+        skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+      }
+    };
+  </script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+  <style>
+    :root {
+      --bg: #f3f6fb;
+      --surface: #ffffff;
+      --surface-alt: #eef3f9;
+      --text: #182230;
+      --text-muted: #526074;
+      --border: #d7e1ec;
+      --primary: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --teal: #0f766e;
+      --teal-soft: #f0fdfa;
+      --amber: #b45309;
+      --amber-soft: #fffbeb;
+      --purple: #6d28d9;
+      --purple-soft: #f5f3ff;
+      --code-bg: #111827;
+      --code-text: #e5e7eb;
+      --shadow: 0 8px 24px rgba(24, 34, 48, 0.06);
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      overflow-x: clip;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.78;
+      overflow-x: clip;
+      position: relative;
+    }
+
+    /* 明水印层：低密度平铺、极高透明度，不遮挡阅读 */
+    #visible-watermark-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 9998;
+      pointer-events: none;
+      background-repeat: repeat;
+      opacity: 1;
+    }
+
+    /* 暗水印层：DOM 隐写节点 + 零宽字符指纹 */
+    .hidden-stego-watermark {
+      position: fixed;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      opacity: 0.001;
+      pointer-events: none;
+      user-select: none;
+      z-index: -1;
+    }
+
+    header.hero {
+      background: linear-gradient(135deg, #0f2942 0%, #1d4ed8 56%, #0f766e 100%);
+      color: #ffffff;
+      padding: 44px 24px 38px;
+      border-bottom: 4px solid #38bdf8;
+      position: relative;
+      z-index: 1;
+    }
+
+    .hero-inner {
+      max-width: 1140px;
+      margin: 0 auto;
+    }
+
+    .badge {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      margin-bottom: 12px;
+    }
+
+    header.hero h1 {
+      margin: 0 0 12px;
+      font-size: clamp(1.45rem, 2.8vw, 2.02rem);
+      line-height: 1.3;
+    }
+
+    header.hero p {
+      margin: 0;
+      max-width: 900px;
+      color: #e2e8f0;
+      font-size: 1.01rem;
+    }
+
+    .layout {
+      max-width: 1140px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 28px 24px 68px;
+      display: grid;
+      grid-template-columns: 260px minmax(0, 1fr);
+      gap: 28px;
+      align-items: start;
+      position: relative;
+      z-index: 1;
+    }
+
+    nav.toc {
+      position: sticky;
+      top: 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      min-width: 0;
+    }
+
+    nav.toc .toc-title {
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      margin-bottom: 10px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    nav.toc a {
+      display: block;
+      text-decoration: none;
+      color: var(--text);
+      font-size: 0.87rem;
+      padding: 6px 8px;
+      border-radius: 6px;
+      margin-bottom: 2px;
+      transition: background 0.15s, color 0.15s;
+      overflow-wrap: break-word;
+    }
+
+    nav.toc a:hover {
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    main {
+      min-width: 0;
+      width: 100%;
+    }
+
+    section.doc-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px 30px;
+      margin-bottom: 26px;
+      box-shadow: var(--shadow);
+      min-width: 0;
+      max-width: 100%;
+      overflow: hidden;
+    }
+
+    section.doc-section h2 {
+      margin: 0 0 8px;
+      font-size: 1.46rem;
+      color: #0f172a;
+      border-left: 5px solid var(--primary);
+      padding-left: 12px;
+      line-height: 1.35;
+      overflow-wrap: break-word;
+    }
+
+    .section-lead {
+      color: var(--text-muted);
+      margin: 0 0 18px;
+      font-size: 0.98rem;
+      overflow-wrap: break-word;
+    }
+
+    h3.sub-heading {
+      margin: 24px 0 10px;
+      font-size: 1.14rem;
+      color: var(--primary);
+    }
+
+    h3.sub-heading.impl {
+      color: var(--teal);
+    }
+
+    h4.inner-heading {
+      margin: 16px 0 6px;
+      font-size: 1.02rem;
+      color: var(--purple);
+    }
+
+    p, li {
+      overflow-wrap: break-word;
+      word-break: break-word;
+    }
+
+    .entry-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin: 16px 0 20px;
+    }
+
+    .entry-card {
+      display: block;
+      text-decoration: none;
+      background: #f8fbff;
+      border: 1px solid #bfdbfe;
+      border-radius: 10px;
+      padding: 12px 14px;
+      color: var(--text);
+      min-width: 0;
+      transition: transform 0.15s, border-color 0.15s, background 0.15s;
+    }
+
+    .entry-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .entry-card .ec-tag {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--primary);
+      display: block;
+      margin-bottom: 3px;
+    }
+
+    .entry-card .ec-name {
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: #0f172a;
+      display: block;
+    }
+
+    .entry-card {
+      overflow: hidden;
+    }
+    .entry-card .ec-desc {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      display: block;
+      margin-top: 2px;
+      line-height: 1.45;
+      overflow-wrap: break-word;
+      word-break: break-word;
+    }
+
+    .callout {
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin: 14px 0;
+      border-left: 4px solid var(--primary);
+      background: var(--primary-soft);
+      max-width: 100%;
+    }
+
+    .callout.warn {
+      border-left-color: var(--amber);
+      background: var(--amber-soft);
+    }
+
+    .callout.tip {
+      border-left-color: var(--teal);
+      background: var(--teal-soft);
+    }
+
+    .callout.purple {
+      border-left-color: var(--purple);
+      background: var(--purple-soft);
+    }
+
+    .callout-title {
+      font-weight: 700;
+      margin-bottom: 4px;
+      font-size: 0.96rem;
+    }
+
+    ul, ol {
+      margin: 8px 0 14px;
+      padding-left: 22px;
+    }
+
+    li {
+      margin-bottom: 7px;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      background: var(--surface-alt);
+      color: #0f172a;
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-size: 0.88em;
+      overflow-wrap: anywhere;
+    }
+
+    .formula-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--purple);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin: 14px 0;
+      max-width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .formula-box mjx-container {
+      overflow-x: auto;
+      max-width: 100%;
+    }
+
+    details.tex-src {
+      margin-top: 8px;
+      border-top: 1px dashed #cbd5e1;
+      padding-top: 8px;
+    }
+
+    details.tex-src > summary {
+      cursor: pointer;
+      font-size: 0.82rem;
+      color: var(--primary);
+      font-weight: 600;
+      user-select: none;
+    }
+
+    details.tex-src pre {
+      margin: 8px 0 0;
+      padding: 10px 12px;
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .diagram-box {
+      background: #fafcff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin: 16px 0;
+      max-width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .diagram-box svg {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      margin: 0 auto;
+    }
+
+    .diagram-caption {
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      text-align: center;
+      margin-top: 8px;
+    }
+
+    .table-wrap {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      margin: 14px 0;
+      border-radius: 8px;
+    }
+
+    table {
+      width: 100%;
+      min-width: 640px;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    th, td {
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--surface-alt);
+      font-weight: 700;
+      color: #1e293b;
+    }
+
+    tr:nth-child(even) td {
+      background: #fcfdff;
+    }
+
+    details.code-fold {
+      margin-top: 16px;
+      border: 1px solid var(--border-strong, #cbd5e1);
+      border-radius: 10px;
+      background: transparent;
+      color: var(--text);
+      overflow: hidden;
+      max-width: 100%;
+    }
+
+    details.code-fold > summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 12px 16px;
+      background: transparent;
+      border-bottom: 1px solid transparent;
+      color: #0f172a;
+      font-weight: 700;
+      font-size: 0.94rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      user-select: none;
+    }
+
+    details.code-fold[open] > summary {
+      border-bottom-color: var(--border);
+      background: rgba(248, 250, 252, 0.55);
+    }
+
+    details.code-fold > summary::-webkit-details-marker {
+      display: none;
+    }
+
+    details.code-fold > summary::after {
+      content: "点击展开 / 折叠源码";
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: #93c5fd;
+      background: rgba(59, 130, 246, 0.16);
+      padding: 3px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    details.code-fold[open] > summary::after {
+      content: "点击折叠源码";
+      color: #6ee7b7;
+      background: rgba(16, 185, 129, 0.16);
+    }
+
+    details.code-fold pre {
+      margin: 0;
+      padding: 16px;
+      overflow-x: auto;
+      max-width: 100%;
+      background: transparent;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      font-size: 0.84rem;
+      line-height: 1.58;
+      color: #0f172a;
+    }
+
+    details.code-fold pre code {
+      background: transparent;
+      color: inherit;
+      padding: 0;
+      font-size: inherit;
+      overflow-wrap: normal;
+    }
+
+    .footer-note {
+      text-align: center;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      padding: 12px 0 4px;
+    }
+
+    @media (max-width: 900px) {
+      .layout {
+        grid-template-columns: 1fr;
+        padding: 18px 14px 48px;
+      }
+      nav.toc {
+        position: static;
+      }
+      section.doc-section {
+        padding: 20px 16px;
+      }
+    }
+  </style>
+</head>
+<body data-brand="马哥教育 · AI Infra">
+  <!-- 明水印层（低密度平铺、极高透明度） -->
+  <div id="visible-watermark-layer" aria-hidden="true"></div>
+  <!-- 暗水印层（DOM 隐写 + 零宽字符指纹） -->
+  <div class="hidden-stego-watermark" id="hiddenWatermark" data-sig="马哥教育 · AI Infra" aria-hidden="true">马哥教育 · AI Infra · ‍‌‌‌​‌​​‌‌​‌​‌​​‌‌​‌​‌‌​​‌‌‌​​‌​‌‌​​‌​​‌‌‌​‌​​‌​‌‌‌‌​​‌‌​‌​​‌​‌​‌‌​​‌‌​​‌‌‌‌​‌​​​‌​​​​​‌​‌​‌‌​​‌​​​‌​​​​​‌‌​​​​‌​‌​‌‌​‌‌‌​​‌​​​​​​‌​​​​​‌​‌​​‌​​‌​​‌​​​​​​‌​​‌​​‌​‌‌​‌‌‌​​‌‌​​‌‌​​‌‌‌​​‌​​‌‌​​​​‌‍</div>
+
+  <header class="hero">
+    <div class="hero-inner">
+      <div class="badge">马哥教育 · 纯 NumPy 深度学习原理与工程实践</div>
+      <h1>纯 NumPy 手写 MNIST MLP 全组件解析、内嵌知识点与工程实践</h1>
+      <p>
+        <strong>训练脚本功能：</strong>本脚本仅依赖纯 NumPy，完整实现离线 MNIST 图像与标签的 IDX 二进制读取、训练集/验证集/测试集切分与无泄漏标准化、三层全连接网络（<code>784 → 128 → ReLU → 64 → ReLU → 10</code>，共 <code>109,386</code> 参数）的前向传播、数值稳定 Softmax 交叉熵损失、手写链式反向传播与 SGD 参数更新，以及基于显式拷贝与原子替换的 <code>best_model.npz</code> / <code>last_checkpoint.npz</code> 双轨存档。<br />
+        <strong>本教程辅助能力：</strong>采用“先讲知识点、再对照代码实现”的拆解路径，配备全组件快速导航卡片、默认折叠的完整源码与 LaTeX 公式源码、架构与数据流矢量图、常见排障清单，以及规范化的五步训练工程实践指南，帮助读者从底层算子顺畅过渡到工程框架。
+      </p>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav class="toc" aria-label="文档目录与组件访问入口">
+      <div class="toc-title">目录与组件入口</div>
+      <a href="#sec-0">0. 闭环总览、入口与折叠源码</a>
+      <a href="#sec-1">1. 数据架构（上）：IDX 解析与批迭代</a>
+      <a href="#sec-2">2. 数据架构（下）：切分与无泄漏标准化</a>
+      <a href="#sec-3">3. 模型结构：拓扑、初始化与前向</a>
+      <a href="#sec-4">4. 损失与优化：稳定 CE、反传与 SGD</a>
+      <a href="#sec-5">5. 模型评估：加权 Loss 与准确率</a>
+      <a href="#sec-6">6. 模型保存：快照拷贝与原子双轨写盘</a>
+      <a href="#sec-7">7. 训练循环：闭环调度与脚本主入口</a>
+      <a href="#sec-8">8. 配套训练工程实践与细节说明</a>
+      <a href="#sec-9">9. 代码逐行 / 逐模块注释分析</a>
+    </nav>
+
+    <main>
+      <!-- 第 0 节：总览、组件入口与折叠源码 -->
+      <section id="sec-0" class="doc-section">
+        <h2>0. 端到端闭环总览、组件访问入口与折叠源码</h2>
+        <p class="section-lead">
+          脚本将离线二进制数据读取、无泄漏特征标准化、小批量迭代、前向传播与数值稳定交叉熵、手写链式反向传播与 SGD 参数更新、加权评估以及双轨原子检查点存档串联为一个自包含的纯 NumPy 闭环。点击下方组件卡片可直达对应章节，第 0 节末尾附带默认折叠的完整源码。
+        </p>
+
+        <div class="entry-grid" aria-label="组件快速访问入口">
+          <a class="entry-card" href="#sec-1">
+            <span class="ec-tag">第 1 节 · 数据架构（上）</span>
+            <span class="ec-name">IDX 读取器 &amp; 批生成器</span>
+            <span class="ec-desc">_read_idx_images / _read_idx_labels / iter_batches</span>
+          </a>
+          <a class="entry-card" href="#sec-2">
+            <span class="ec-tag">第 2 节 · 数据架构（下）</span>
+            <span class="ec-name">加载、切分与防泄漏归一化</span>
+            <span class="ec-desc">load_mnist_numpy · 50k/10k/10k · stats</span>
+          </a>
+          <a class="entry-card" href="#sec-3">
+            <span class="ec-tag">第 3 节 · 模型结构定义</span>
+            <span class="ec-name">PureNumPyMNISTMLP 拓扑与前向</span>
+            <span class="ec-desc">784 → 128(ReLU) → 64(ReLU) → 10</span>
+          </a>
+          <a class="entry-card" href="#sec-4">
+            <span class="ec-tag">第 4 节 · 损失与梯度更新</span>
+            <span class="ec-name">Softmax-CE、反传与 SGD</span>
+            <span class="ec-desc">softmax_cross_entropy · backward_and_step</span>
+          </a>
+          <a class="entry-card" href="#sec-5">
+            <span class="ec-tag">第 5 节 · 模型评估组件</span>
+            <span class="ec-name">加权 Loss 与准确率评估</span>
+            <span class="ec-desc">evaluate_numpy_model (shuffle=False)</span>
+          </a>
+          <a class="entry-card" href="#sec-6">
+            <span class="ec-tag">第 6 节 · 模型保存方法</span>
+            <span class="ec-name">快照拷贝与双轨原子写盘</span>
+            <span class="ec-desc">build_model_payload · save_npz_atomic</span>
+          </a>
+          <a class="entry-card" href="#sec-7">
+            <span class="ec-tag">第 7 节 · 训练循环与入口</span>
+            <span class="ec-name">训练评估闭环与 __main__</span>
+            <span class="ec-desc">train_mnist_numpy · best / last 存档</span>
+          </a>
+          <a class="entry-card" href="#sec-8">
+            <span class="ec-tag">第 8 节 · 工程实践指南</span>
+            <span class="ec-name">训练工程关键步骤与细节</span>
+            <span class="ec-desc">实验隔离、冒烟自检、盯盘与排障规范</span>
+          </a>
+          <a class="entry-card" href="#sec-9">
+            <span class="ec-tag">第 9 节 · 逐段注释剖析</span>
+            <span class="ec-name">代码逐行与逐模块注释分析</span>
+            <span class="ec-desc">按模块与关键行拆解变量、形状与职责</span>
+          </a>
+        </div>
+
+        <div class="diagram-box">
+          <svg viewBox="0 0 920 205" width="920" height="205" role="img" aria-label="纯 NumPy MNIST MLP 全组件协作流程图">
+            <defs>
+              <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#1d4ed8"/>
+              </marker>
+              <marker id="arr-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f766e"/>
+              </marker>
+            </defs>
+            <rect x="14" y="20" width="202" height="72" rx="9" fill="#eff6ff" stroke="#2563eb" stroke-width="1.6"/>
+            <text x="115" y="45" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e3a8a">1~2. 数据架构组件</text>
+            <text x="115" y="65" text-anchor="middle" font-size="11" fill="#334155">IDX/兜底加载 · 划分 · 标准化</text>
+            <text x="115" y="82" text-anchor="middle" font-size="11" fill="#334155">iter_batches 按批输出</text>
+
+            <rect x="246" y="20" width="212" height="72" rx="9" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.6"/>
+            <text x="352" y="45" text-anchor="middle" font-size="12.5" font-weight="700" fill="#4c1d95">3~4. MLP 运算核心</text>
+            <text x="352" y="65" text-anchor="middle" font-size="11" fill="#334155">He 初始化 · 3 层线性+ReLU</text>
+            <text x="352" y="82" text-anchor="middle" font-size="11" fill="#334155">稳定 CE · 链式反传 · SGD</text>
+
+            <rect x="488" y="20" width="196" height="72" rx="9" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.6"/>
+            <text x="586" y="45" text-anchor="middle" font-size="12.5" font-weight="700" fill="#115e59">5. 评估组件</text>
+            <text x="586" y="65" text-anchor="middle" font-size="11" fill="#334155">evaluate_numpy_model</text>
+            <text x="586" y="82" text-anchor="middle" font-size="11" fill="#334155">验证/测试加权 Loss 与 Acc</text>
+
+            <rect x="714" y="20" width="192" height="72" rx="9" fill="#fffbeb" stroke="#d97706" stroke-width="1.6"/>
+            <text x="810" y="45" text-anchor="middle" font-size="12.5" font-weight="700" fill="#92400e">6. 双轨原子存档</text>
+            <text x="810" y="65" text-anchor="middle" font-size="11" fill="#334155">.copy() 快照防引用污染</text>
+            <text x="810" y="82" text-anchor="middle" font-size="11" fill="#334155">.tmp.npz → .replace() 替换</text>
+
+            <rect x="246" y="126" width="438" height="58" rx="9" fill="#f8fafc" stroke="#475569" stroke-width="1.6"/>
+            <text x="465" y="150" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">7. train_mnist_numpy 训练评估闭环 + if __name__ == "__main__" 入口</text>
+            <text x="465" y="170" text-anchor="middle" font-size="11.5" fill="#475569">协调 Epoch/Batch 迭代、指标追踪、best_model.npz 与 last_checkpoint.npz 落盘</text>
+
+            <line x1="216" y1="56" x2="244" y2="56" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arr-b)"/>
+            <line x1="458" y1="56" x2="486" y2="56" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arr-b)"/>
+            <line x1="684" y1="56" x2="712" y2="56" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arr-b)"/>
+            <line x1="352" y1="92" x2="352" y2="124" stroke="#0f766e" stroke-width="2" marker-end="url(#arr-g)"/>
+            <line x1="586" y1="92" x2="586" y2="124" stroke="#0f766e" stroke-width="2" marker-end="url(#arr-g)"/>
+            <line x1="810" y1="92" x2="686" y2="145" stroke="#0f766e" stroke-width="2" marker-end="url(#arr-g)"/>
+          </svg>
+          <div class="diagram-caption">图 0：纯 NumPy MNIST MLP 全组件数据流与控制流总览</div>
+        </div>
+
+        <details id="fold-source-code" class="code-fold">
+          <summary>完整 Python 源码（默认折叠 · 位于第 0 节末尾）</summary>
+          <pre><code>import gzip
+import math
+from pathlib import Path
+import numpy as np
+
+
+# ==================== 1. MNIST 数据加载与预处理 ====================
+def _read_idx_images(path: Path) -&gt; np.ndarray:
+    """读取 IDX3 图像文件（支持 .gz 或已解压的 *-ubyte），跳过 16 字节文件头。"""
+    open_fn = gzip.open if path.suffix == ".gz" else open
+    with open_fn(path, "rb") as f:
+        data = np.frombuffer(f.read(), dtype=np.uint8, offset=16)
+    return data.reshape(-1, 784)
+
+
+def _read_idx_labels(path: Path) -&gt; np.ndarray:
+    """读取 IDX1 标签文件（支持 .gz 或已解压的 *-ubyte），跳过 8 字节文件头。"""
+    open_fn = gzip.open if path.suffix == ".gz" else open
+    with open_fn(path, "rb") as f:
+        labels = np.frombuffer(f.read(), dtype=np.uint8, offset=8)
+    return labels.astype(np.int64)
+
+
+def load_mnist_numpy(
+    data_dir: str = "./data",
+    val_size: int = 10_000,
+    normalize_stats: bool = True,
+) -&gt; tuple[
+    tuple[np.ndarray, np.ndarray],
+    tuple[np.ndarray, np.ndarray],
+    tuple[np.ndarray, np.ndarray],
+    dict[str, float],
+]:
+    """
+    加载本地离线 MNIST 数据集并转为纯 NumPy 数组：
+      - 输入展平为 (N, 784) 的 float64 数组，像素先缩放到 [0, 1]
+      - 标签为 (N,) 的 int64 整数（0~9）
+      - 从官方训练集（60,000）末尾划出 val_size 作为验证集，官方测试集（10,000）单独保留
+    """
+    raw_dir = Path(data_dir) / "MNIST" / "raw"
+    has_local_idx = all(
+        (raw_dir / f"{stem}.gz").exists() or (raw_dir / stem).exists()
+        for stem in (
+            "train-images-idx3-ubyte",
+            "train-labels-idx1-ubyte",
+            "t10k-images-idx3-ubyte",
+            "t10k-labels-idx1-ubyte",
+        )
+    )
+
+    if has_local_idx:
+        # 优先直接用纯 NumPy 读取本地离线 IDX 文件，不触发任何网络请求
+        def resolve_file(stem: str) -&gt; Path:
+            gz_path = raw_dir / f"{stem}.gz"
+            return gz_path if gz_path.exists() else (raw_dir / stem)
+
+        x_full = _read_idx_images(resolve_file("train-images-idx3-ubyte")).astype(np.float64) / 255.0
+        y_full = _read_idx_labels(resolve_file("train-labels-idx1-ubyte"))
+        x_test = _read_idx_images(resolve_file("t10k-images-idx3-ubyte")).astype(np.float64) / 255.0
+        y_test = _read_idx_labels(resolve_file("t10k-labels-idx1-ubyte"))
+    else:
+        # 兜底：若本地没有 IDX 文件，尝试使用 torchvision（默认 download=False 避免意外联网）
+        from torchvision import datasets
+
+        raw_train = datasets.MNIST(root=data_dir, train=True, download=False)
+        raw_test = datasets.MNIST(root=data_dir, train=False, download=False)
+
+        x_full = raw_train.data.numpy().reshape(-1, 784).astype(np.float64) / 255.0
+        y_full = raw_train.targets.numpy().astype(np.int64)
+        x_test = raw_test.data.numpy().reshape(-1, 784).astype(np.float64) / 255.0
+        y_test = raw_test.targets.numpy().astype(np.int64)
+
+    if not (0 &lt; val_size &lt; x_full.shape[0]):
+        raise ValueError(f"val_size 必须在 (0, {x_full.shape[0]}) 之间，当前为 {val_size}")
+
+    # 固定切分边界：前 (60000 - val_size) 为训练集，后 val_size 为验证集
+    split_idx = x_full.shape[0] - val_size
+    x_train, y_train = x_full[:split_idx], y_full[:split_idx]
+    x_val, y_val = x_full[split_idx:], y_full[split_idx:]
+
+    # 仅使用训练集计算标准化统计量，再复用至验证集与测试集，避免数据泄漏
+    stats = {"mean": 0.0, "std": 1.0}
+    if normalize_stats:
+        mean = float(np.mean(x_train))
+        std = float(np.std(x_train))
+        std = std if std &gt; 1e-8 else 1.0
+        stats = {"mean": mean, "std": std}
+
+        x_train = (x_train - mean) / std
+        x_val = (x_val - mean) / std
+        x_test = (x_test - mean) / std
+
+    return (x_train, y_train), (x_val, y_val), (x_test, y_test), stats
+
+
+def iter_batches(
+    x: np.ndarray,
+    y: np.ndarray,
+    batch_size: int = 128,
+    shuffle: bool = True,
+    rng: np.random.Generator | None = None,
+):
+    """按 batch_size 切分并迭代输出 (batch_x, batch_y)。"""
+    n = x.shape[0]
+    if shuffle:
+        gen = rng if rng is not None else np.random.default_rng()
+        indices = gen.permutation(n)
+    else:
+        indices = np.arange(n)
+
+    for start in range(0, n, batch_size):
+        idx = indices[start : start + batch_size]
+        yield x[idx], y[idx]
+
+
+# ==================== 2. 模型定义（784 -&gt; 128 -&gt; ReLU -&gt; 64 -&gt; ReLU -&gt; 10） ====================
+class PureNumPyMNISTMLP:
+    """
+    对应图中规格的 3 层全连接网络（总参数量 109,386）：
+      Linear 1 (784 -&gt; 128) : 784*128 + 128 = 100,480
+      ReLU     (128 -&gt; 128) : 0
+      Linear 2 (128 -&gt; 64)  : 128*64 + 64   = 8,256
+      ReLU     (64 -&gt; 64)   : 0
+      Linear 3 (64 -&gt; 10)   : 64*10 + 10    = 650
+    """
+
+    def __init__(self, seed: int = 42) -&gt; None:
+        rng = np.random.default_rng(seed)
+
+        self.W1 = rng.normal(0.0, math.sqrt(2.0 / 784), size=(784, 128))
+        self.b1 = np.zeros((1, 128), dtype=np.float64)
+
+        self.W2 = rng.normal(0.0, math.sqrt(2.0 / 128), size=(128, 64))
+        self.b2 = np.zeros((1, 64), dtype=np.float64)
+
+        self.W3 = rng.normal(0.0, math.sqrt(2.0 / 64), size=(64, 10))
+        self.b3 = np.zeros((1, 10), dtype=np.float64)
+
+        self.cache: dict[str, np.ndarray] = {}
+
+    def count_params(self) -&gt; dict[str, int]:
+        p1 = self.W1.size + self.b1.size
+        p2 = self.W2.size + self.b2.size
+        p3 = self.W3.size + self.b3.size
+        return {
+            "Linear 1": p1,
+            "Linear 2": p2,
+            "Linear 3": p3,
+            "Total": p1 + p2 + p3,
+        }
+
+    def forward(self, x: np.ndarray) -&gt; np.ndarray:
+        """前向传播，输出未归一化的 [B, 10] Logits。"""
+        z1 = x @ self.W1 + self.b1
+        a1 = np.maximum(0.0, z1)
+
+        z2 = a1 @ self.W2 + self.b2
+        a2 = np.maximum(0.0, z2)
+
+        logits = a2 @ self.W3 + self.b3
+
+        self.cache = {
+            "x": x,
+            "z1": z1,
+            "a1": a1,
+            "z2": z2,
+            "a2": a2,
+            "logits": logits,
+        }
+        return logits
+
+    @staticmethod
+    def softmax_cross_entropy(logits: np.ndarray, targets: np.ndarray) -&gt; tuple[float, np.ndarray]:
+        """数值稳定的 Softmax + 交叉熵损失及对 logits 的梯度。"""
+        batch_size = logits.shape[0]
+        shifted = logits - np.max(logits, axis=1, keepdims=True)
+        exp_scores = np.exp(shifted)
+        probs = exp_scores / np.sum(exp_scores, axis=1, keepdims=True)
+
+        correct_probs = probs[np.arange(batch_size), targets]
+        loss = -float(np.mean(np.log(np.clip(correct_probs, 1e-12, 1.0))))
+
+        d_logits = probs.copy()
+        d_logits[np.arange(batch_size), targets] -= 1.0
+        d_logits /= batch_size
+        return loss, d_logits
+
+    def backward_and_step(self, d_logits: np.ndarray, lr: float = 0.1) -&gt; None:
+        """反向传播求梯度并执行 SGD 参数更新。"""
+        x = self.cache["x"]
+        z1 = self.cache["z1"]
+        a1 = self.cache["a1"]
+        z2 = self.cache["z2"]
+        a2 = self.cache["a2"]
+
+        dW3 = a2.T @ d_logits
+        db3 = np.sum(d_logits, axis=0, keepdims=True)
+        da2 = d_logits @ self.W3.T
+
+        dz2 = da2 * (z2 &gt; 0.0)
+
+        dW2 = a1.T @ dz2
+        db2 = np.sum(dz2, axis=0, keepdims=True)
+        da1 = dz2 @ self.W2.T
+
+        dz1 = da1 * (z1 &gt; 0.0)
+
+        dW1 = x.T @ dz1
+        db1 = np.sum(dz1, axis=0, keepdims=True)
+
+        self.W3 -= lr * dW3
+        self.b3 -= lr * db3
+        self.W2 -= lr * dW2
+        self.b2 -= lr * db2
+        self.W1 -= lr * dW1
+        self.b1 -= lr * db1
+
+    def predict(self, x: np.ndarray) -&gt; np.ndarray:
+        """预测类别编号 [N,]（无需经过 Softmax）。"""
+        logits = self.forward(x)
+        return np.argmax(logits, axis=1)
+
+
+def evaluate_numpy_model(
+    model: PureNumPyMNISTMLP,
+    x: np.ndarray,
+    y: np.ndarray,
+    batch_size: int = 256,
+) -&gt; tuple[float, float]:
+    """在验证集或测试集上评估平均交叉熵 Loss 与准确率（shuffle=False）。"""
+    total_loss = 0.0
+    total_correct = 0
+    n = x.shape[0]
+
+    for bx, by in iter_batches(x, y, batch_size=batch_size, shuffle=False):
+        logits = model.forward(bx)
+        loss, _ = model.softmax_cross_entropy(logits, by)
+        preds = np.argmax(logits, axis=1)
+
+        total_loss += loss * bx.shape[0]
+        total_correct += int(np.sum(preds == by))
+
+    return total_loss / n, total_correct / n
+
+
+# ==================== 【新增改动：第 1 步】存档打包与原子写盘工具 ====================
+def build_model_payload(
+    model: PureNumPyMNISTMLP,
+    stats: dict[str, float],
+    extra: dict[str, np.ndarray] | None = None,
+) -&gt; dict[str, np.ndarray]:
+    """
+    将模型参数、预处理统计量及可选训练状态显式 .copy() 打包为独立快照字典。
+    显式拷贝可避免后续训练原地修改张量时污染已有快照（规避引用陷阱）。
+    """
+    payload: dict[str, np.ndarray] = {
+        "W1": model.W1.copy(),
+        "b1": model.b1.copy(),
+        "W2": model.W2.copy(),
+        "b2": model.b2.copy(),
+        "W3": model.W3.copy(),
+        "b3": model.b3.copy(),
+        "mean": np.array([stats["mean"]], dtype=np.float64),
+        "std": np.array([stats["std"]], dtype=np.float64),
+    }
+    if extra:
+        # 仅合并附加状态（如 epoch、global_step、best_val_loss 等），不覆盖核心权重键
+        for k, v in extra.items():
+            if k not in payload:
+                payload[k] = v.copy() if isinstance(v, np.ndarray) else np.array(v)
+    return payload
+
+
+def save_npz_atomic(filepath: Path, arrays: dict[str, np.ndarray]) -&gt; None:
+    """
+    先写入临时 .npz 文件再原子替换目标文件，防止训练/写盘中途异常导致存档损坏。
+    """
+    filepath.parent.mkdir(parents=True, exist_ok=True)
+    # 传入不带额外 .npz 尾缀的临时路径，让 np.savez 统一生成 '&lt;stem&gt;.npz' 后再 replace
+    tmp_base = filepath.parent / f".{filepath.stem}.tmp"
+    tmp_actual = Path(f"{tmp_base}.npz")
+    np.savez(tmp_base, **arrays)
+    tmp_actual.replace(filepath)
+
+
+# ==================== 3. 训练与评估闭环（含【第 2 步】双轨存档） ====================
+def train_mnist_numpy(
+    data_dir: str = "./data",
+    ckpt_dir: str = "./checkpoints_numpy",
+    val_size: int = 10_000,
+    batch_size: int = 128,
+    epochs: int = 10,
+    lr: float = 0.1,
+    normalize_stats: bool = True,
+    seed: int = 42,
+) -&gt; None:
+    (x_train, y_train), (x_val, y_val), (x_test, y_test), stats = load_mnist_numpy(
+        data_dir=data_dir,
+        val_size=val_size,
+        normalize_stats=normalize_stats,
+    )
+
+    model = PureNumPyMNISTMLP(seed=seed)
+    train_rng = np.random.default_rng(seed + 1)
+
+    # 【新增改动：第 2 步】初始化最佳验证指标追踪、步数计数器与存档路径
+    save_dir = Path(ckpt_dir)
+    best_path = save_dir / "best_model.npz"
+    last_path = save_dir / "last_checkpoint.npz"
+    best_val_loss = float("inf")
+    best_val_acc = 0.0
+    best_epoch = -1
+    global_step = 0
+
+    print("参数统计:", model.count_params())
+    print(
+        f"样本划分 -&gt; Train: {x_train.shape[0]} | Val: {x_val.shape[0]} | Test: {x_test.shape[0]} "
+        f"| 训练集统计量 mean={stats['mean']:.4f}, std={stats['std']:.4f}"
+    )
+
+    for epoch in range(1, epochs + 1):
+        train_loss_sum = 0.0
+        train_correct = 0
+
+        for bx, by in iter_batches(x_train, y_train, batch_size=batch_size, shuffle=True, rng=train_rng):
+            logits = model.forward(bx)
+            loss, d_logits = model.softmax_cross_entropy(logits, by)
+            model.backward_and_step(d_logits, lr=lr)
+
+            # 【新增改动：第 2 步】累计全局训练步数
+            global_step += 1
+
+            bs = bx.shape[0]
+            train_loss_sum += loss * bs
+            train_correct += int(np.sum(np.argmax(logits, axis=1) == by))
+
+        train_loss = train_loss_sum / x_train.shape[0]
+        train_acc = train_correct / x_train.shape[0]
+
+        val_loss, val_acc = evaluate_numpy_model(model, x_val, y_val, batch_size=256)
+
+        # 【新增改动：第 2 步】双轨保存：
+        # 1) 验证集 Loss 改善时立即落盘 best_model.npz（供后续评估与预测）
+        improved_mark = ""
+        if val_loss &lt; best_val_loss:
+            best_val_loss = val_loss
+            best_val_acc = val_acc
+            best_epoch = epoch
+            save_npz_atomic(best_path, build_model_payload(model, stats))
+            improved_mark = " * [Saved best_model.npz]"
+
+        # 2) 每轮结束均落盘 last_checkpoint.npz（记录进度与快照状态，便于后续扩展续训）
+        save_npz_atomic(
+            last_path,
+            build_model_payload(
+                model,
+                stats,
+                extra={
+                    "epoch": np.array([epoch], dtype=np.int64),
+                    "global_step": np.array([global_step], dtype=np.int64),
+                    "best_val_loss": np.array([best_val_loss], dtype=np.float64),
+                    "best_val_acc": np.array([best_val_acc], dtype=np.float64),
+                    "best_epoch": np.array([best_epoch], dtype=np.int64),
+                },
+            ),
+        )
+
+        print(
+            f"Epoch [{epoch:2d}/{epochs:2d}] | "
+            f"Train Loss: {train_loss:.4f}, Acc: {train_acc:.2%} | "
+            f"Val Loss: {val_loss:.4f}, Acc: {val_acc:.2%}{improved_mark}"
+        )
+
+    test_loss, test_acc = evaluate_numpy_model(model, x_test, y_test, batch_size=256)
+    print("-" * 72)
+    print(f"测试集评估（Test Set）-&gt; Loss: {test_loss:.4f} | Acc: {test_acc:.2%}")
+    print(
+        f"存档完成 -&gt; Best Epoch: {best_epoch} (Val Loss: {best_val_loss:.4f}, Val Acc: {best_val_acc:.2%}) | "
+        f"最佳权重: {best_path} | 最近检查点: {last_path}"
+    )
+
+
+if __name__ == "__main__":
+    Path("./data").mkdir(parents=True, exist_ok=True)
+    train_mnist_numpy(
+        data_dir="./data",
+        ckpt_dir="./checkpoints_numpy",
+        val_size=10_000,
+        batch_size=128,
+        epochs=10,
+        lr=0.1,
+        normalize_stats=True,
+        seed=42,
+    )</code></pre>
+        </details>
+      </section>
+
+      <!-- 第 1 节：数据架构（上）IDX 解析与批迭代 -->
+      <section id="sec-1" class="doc-section">
+        <h2>1. 数据架构（上）：IDX 二进制解析与小批量迭代</h2>
+        <p class="section-lead">
+          在没有高级框架数据加载器时，数据管线的第一层负责解析原始二进制字节流，并按指定批量尺寸和打乱策略向训练与评估循环输送样本。
+        </p>
+
+        <h3 class="sub-heading">相关知识点</h3>
+        <h4 class="inner-heading">1.1 IDX 二进制存储格式与文件头布局</h4>
+        <p>
+          <strong>IDX</strong> 是 MNIST 等经典机器学习数据集采用的轻量级二进制多维数组存储格式，设计目标是结构紧凑、跨平台且无需额外解析库即可按字节流直接加载。其二进制布局分为<strong>文件头（Header）</strong>与<strong>数据体（Data Body）</strong>两部分，所有头部整数字段均采用<strong>大端字节序（Big-Endian）</strong>编码：
+        </p>
+        <ul>
+          <li><strong>前 4 字节魔数（Magic Number）</strong>：前 2 字节固定为 <code>0x0000</code>；第 3 字节标识数据类型（<code>0x08</code> 表示无符号 8 位整数 <code>uint8</code>，这也是 MNIST 像素与标签的存储类型）；第 4 字节表示数组维度数（<code>ndim</code>）——图像文件为 <code>0x03</code>（三维：样本数 × 行 × 列，即 <strong>IDX3</strong>），标签文件为 <code>0x01</code>（一维：样本数，即 <strong>IDX1</strong>）。</li>
+          <li><strong>维度尺寸字段（Dimensions）</strong>：紧跟魔数之后，共包含 <code>ndim</code> 个 32 位大端无符号整数。因此 <strong>IDX3 图像文件</strong>文件头总计 $4 + 3 \times 4 = 16$ 字节（魔数、样本数 $N$、行数 $28$、列数 $28$）；<strong>IDX1 标签文件</strong>文件头总计 $4 + 1 \times 4 = 8$ 字节（魔数、样本数 $N$）。</li>
+          <li><strong>数据体（Data Body）</strong>：紧密排列、无分隔符的原始字节序列。IDX3 数据体共含 $N \times 28 \times 28$ 个 <code>uint8</code> 像素值（取值 $0 \sim 255$，行优先存储）；IDX1 数据体共含 $N$ 个 <code>uint8</code> 类别索引（取值 $0 \sim 9$）。</li>
+        </ul>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>文件类型</th>
+                <th>典型文件名</th>
+                <th>魔数（字节 0~3）</th>
+                <th>头部长度</th>
+                <th>维度字段</th>
+                <th>数据体排布</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>IDX3 图像</strong></td>
+                <td><code>train-images-idx3-ubyte.gz</code><br><code>t10k-images-idx3-ubyte.gz</code></td>
+                <td><code>0x00000803</code><br>(uint8, 3 维)</td>
+                <td>16 字节</td>
+                <td><code>N, 28, 28</code></td>
+                <td>$N \times 784$ 个 <code>uint8</code> 像素字节</td>
+              </tr>
+              <tr>
+                <td><strong>IDX1 标签</strong></td>
+                <td><code>train-labels-idx1-ubyte.gz</code><br><code>t10k-labels-idx1-ubyte.gz</code></td>
+                <td><code>0x00000801</code><br>(uint8, 1 维)</td>
+                <td>8 字节</td>
+                <td><code>N</code></td>
+                <td>$N$ 个 <code>uint8</code> 类别编号（0~9）</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h4 class="inner-heading">1.2 空间展平（Flatten）与张量形状约定</h4>
+        <p>
+          全连接层接受二维特征矩阵 $\mathbf{X} \in \mathbb{R}^{B \times D}$，其中 $B$ 为当前批次样本数，$D = 28 \times 28 = 784$ 为单张灰度图像展平后的特征维度。将每张图像按行优先展开为 $784$ 维向量后，全集特征形状为 $(N, 784)$，标签数组形状为一维整数向量 $(N,)$。注意展平操作会把二维像素的空间相邻关系压平为一维坐标，这是多层感知机（MLP）结构特征的直接体现。
+        </p>
+
+        <h4 class="inner-heading">1.3 随机置换打乱与尾批（Drop / Keep Tail Batch）行为</h4>
+        <p>
+          在随机梯度下降（SGD）或小批量梯度下降中，每个 Epoch 开始前对样本索引做随机排列（Permutation），可避免样本按类别连续排列导致的梯度方向偏差；而在评估阶段关闭打乱（<code>shuffle=False</code>），可保证每次评估的样本顺序固定。当样本总数 $N$ 不能被批量大小 $B$ 整除时，最后一个批次的实际样本数为 $N \bmod B$，后续累计损失与正确数时必须按实际批大小加权。
+        </p>
+
+        <h3 class="sub-heading impl">代码中的实现</h3>
+        <ul>
+          <li><code>_read_idx_images</code>：根据 <code>path.suffix == ".gz"</code> 自动选择 <code>gzip.open</code> 或 <code>open</code> 以二进制只读模式打开文件，调用 <code>np.frombuffer(f.read(), dtype=np.uint8, offset=16)</code> 跳过 $16$ 字节文件头读取像素字节，并调用 <code>.reshape(-1, 784)</code> 重塑为二维数组。</li>
+          <li><code>_read_idx_labels</code>：同样支持 <code>.gz</code> 与未压缩文件，设置 <code>offset=8</code> 跳过 $8$ 字节文件头读取标签字节，并显式转换为 <code>np.int64</code> 整数类型。</li>
+          <li><code>iter_batches</code>：在 <code>shuffle=True</code> 时使用传入的 <code>rng</code>（若为空则调用 <code>np.random.default_rng()</code>）生成 <code>gen.permutation(n)</code>；在 <code>shuffle=False</code> 时使用 <code>np.arange(n)</code>；随后在 <code>for start in range(0, n, batch_size):</code> 中切片提取 <code>idx = indices[start : start + batch_size]</code> 并产出 <code>(x[idx], y[idx])</code>。</li>
+        </ul>
+      </section>
+
+      <!-- 第 2 节：数据架构（下）加载、切分与防泄漏标准化 -->
+      <section id="sec-2" class="doc-section">
+        <h2>2. 数据架构（下）：离线加载、数据集切分与无泄漏标准化</h2>
+        <p class="section-lead">
+          这一层把原始数据集划分为训练集、验证集与测试集，并在严格隔离评估集统计量的前提下完成数值缩放与 Z-Score 标准化。
+        </p>
+
+        <h3 class="sub-heading">相关知识点</h3>
+        <h4 class="inner-heading">2.1 离线优先与无意外联网兜底</h4>
+        <p>
+          在受限网络或可复现实验环境中，优先检查并直接读取本地 IDX 文件可以避免意外联网下载与版本漂移；当本地不存在 IDX 文件时，若采用外部数据集接口做兜底，也应显式关闭自动下载（<code>download=False</code>），确保数据来源可控。
+        </p>
+
+        <h4 class="inner-heading">2.2 训练集、验证集与测试集的三方边界</h4>
+        <p>
+          官方 MNIST 训练集包含 $60,000$ 条样本，通常从中划出末尾一部分（如 $10,000$ 条）作为<strong>验证集</strong>，其余 $50,000$ 条作为<strong>训练集</strong>；官方<strong>测试集</strong>（$10,000$ 条）始终独立保留，仅在全部训练与选优结束后做一次最终泛化评估。把验证集混入训练或拿测试集反复调参，都会破坏评估的客观性。
+        </p>
+
+        <h4 class="inner-heading">2.3 特征缩放、Z-Score 标准化与数据泄漏防范</h4>
+        <p>
+          原始像素先缩放到 $[0, 1]$ 区间（除以 $255.0$），随后常做零均值、单位方差标准化：
+        </p>
+        <div class="formula-box">
+          $$\tilde{x} = \frac{x - \mu_{\text{train}}}{\max(\sigma_{\text{train}}, \epsilon)}$$
+          <details class="tex-src">
+            <summary>查看 LaTeX 源码</summary>
+            <pre>\tilde{x} = \frac{x - \mu_{\text{train}}}{\max(\sigma_{\text{train}}, \epsilon)}</pre>
+          </details>
+        </div>
+        <p>
+          <strong>数据泄漏（Data Leakage）防范要点</strong>：均值 $\mu_{\text{train}}$ 与标准差 $\sigma_{\text{train}}$ 必须<strong>仅从训练集计算</strong>，再复用至验证集与测试集；同时保存 $\mu_{\text{train}}$ 与 $\sigma_{\text{train}}$，以便未来对新样本推理时执行完全一致的变换。此外，当 $\sigma_{\text{train}}$ 极小时用下界保护可防止除零异常。
+        </p>
+
+        <h3 class="sub-heading impl">代码中的实现</h3>
+        <ul>
+          <li><code>load_mnist_numpy</code>：先检查 <code>Path(data_dir) / "MNIST" / "raw"</code> 下四组 IDX 文件（<code>.gz</code> 或未压缩同名文件）是否齐全；齐全时纯 NumPy 读取并将图像转为 <code>np.float64</code> 后除以 <code>255.0</code>，不齐全时兜底调用 <code>torchvision.datasets.MNIST(..., download=False)</code> 并转为 NumPy 数组。</li>
+          <li>切分与边界校验：校验 <code>0 &lt; val_size &lt; x_full.shape[0]</code>，令 <code>split_idx = x_full.shape[0] - val_size</code>，将 <code>[:split_idx]</code> 划为训练集、<code>[split_idx:]</code> 划为验证集，测试集单独保留。</li>
+          <li>统计量计算与复用：当 <code>normalize_stats=True</code> 时，仅对 <code>x_train</code> 调用 <code>np.mean</code> 与 <code>np.std</code>，设 <code>std = std if std &gt; 1e-8 else 1.0</code>，记录 <code>stats = {"mean": mean, "std": std}</code>，并对 <code>x_train</code>、<code>x_val</code>、<code>x_test</code> 统一执行 <code>(x - mean) / std</code>。</li>
+        </ul>
+      </section>
+
+      <!-- 第 3 节：模型结构定义 -->
+      <section id="sec-3" class="doc-section">
+        <h2>3. 模型结构定义：拓扑设计、参数初始化与前向传播</h2>
+        <p class="section-lead">
+          <code>PureNumPyMNISTMLP</code> 定义了一个结构紧凑的三层全连接神经网络，下面先深入讲解网络拓扑、参数量与初始化原理，再对照代码中的实现。
+        </p>
+
+        <h3 class="sub-heading">相关知识点</h3>
+        <h4 class="inner-heading">3.1 网络拓扑与参数量计算公式</h4>
+        <p>
+          该网络采用“输入展平 $784 \to$ 隐藏层 $128$（$\text{ReLU}$）$\to$ 隐藏层 $64$（$\text{ReLU}$）$\to$ 输出层 $10$”的顺序结构。设某全连接层的输入维度为 $d_{\text{in}}$、输出维度为 $d_{\text{out}}$，权重矩阵形状为 $(d_{\text{in}}, d_{\text{out}})$，偏置向量形状为 $(1, d_{\text{out}})$，则该层可学习参数总数为：
+        </p>
+        <div class="formula-box">
+          $$\text{Params}_{\text{layer}} = d_{\text{in}} \cdot d_{\text{out}} + d_{\text{out}}$$
+          <details class="tex-src">
+            <summary>查看 LaTeX 源码</summary>
+            <pre>\text{Params}_{\text{layer}} = d_{\text{in}} \cdot d_{\text{out}} + d_{\text{out}}</pre>
+          </details>
+        </div>
+        <p>
+          非线性激活函数 $\text{ReLU}(z) = \max(0, z)$ 本身不含可学习参数。因此三层参数量分别为 $784 \times 128 + 128 = 100,480$、$128 \times 64 + 64 = 8,256$ 与 $64 \times 10 + 10 = 650$，合计 $109,386$ 个参数。
+        </p>
+
+        <h4 class="inner-heading">3.2 为什么必须为 ReLU 激活使用 He 初始化？</h4>
+        <p>
+          参数初始化决定了训练第 0 步的信号尺度与对称性打破：若所有权重初始化为相同常数（如全 $0$），同一层内所有神经元前向输出与反向梯度会完全对称，失去特征分化能力；若权重尺度过大或过小，经过多层线性变换与激活函数后，前向激活值或反向梯度容易发生指数级放大或衰减。
+        </p>
+        <p>
+          <strong>核心原因：ReLU 的“半波整流”会使信号方差减半。</strong>假设某层输入特征 $x_i$ 与权重 $w_i$ 相互独立、均值为 $0$、方差分别为 $\operatorname{Var}(x)$ 与 $\operatorname{Var}(w)$，预激活值 $z = \sum_{i=1}^{n_{\text{in}}} w_i x_i$ 的方差满足：
+        </p>
+        <div class="formula-box">
+          $$\operatorname{Var}(z) = n_{\text{in}} \cdot \operatorname{Var}(w) \cdot \operatorname{Var}(x)$$
+          <details class="tex-src">
+            <summary>查看 LaTeX 源码</summary>
+            <pre>\operatorname{Var}(z) = n_{\text{in}} \cdot \operatorname{Var}(w) \cdot \operatorname{Var}(x)</pre>
+          </details>
+        </div>
+        <p>
+          当使用 <strong>Sigmoid / Tanh</strong> 等在零点附近近似线性的激活函数时，Xavier 初始化取 $\operatorname{Var}(w) = \frac{1}{n_{\text{in}}}$（或 $\frac{2}{n_{\text{in}} + n_{\text{out}}}$）即可近似维持方差守恒。然而，<strong>$\text{ReLU}(z) = \max(0, z)$ 会将全部负半轴截断为 $0$</strong>，在零均值对称分布下恰好砍掉一半的信号能量：
+        </p>
+        <div class="formula-box">
+          $$\operatorname{Var}\!\big(\text{ReLU}(z)\big) \approx \frac{1}{2}\,\operatorname{Var}(z) = \frac{1}{2}\,n_{\text{in}} \cdot \operatorname{Var}(w) \cdot \operatorname{Var}(x)$$
+          <details class="tex-src">
+            <summary>查看 LaTeX 源码</summary>
+            <pre>\operatorname{Var}\!\big(\text{ReLU}(z)\big) \approx \frac{1}{2}\,\operatorname{Var}(z) = \frac{1}{2}\,n_{\text{in}} \cdot \operatorname{Var}(w) \cdot \operatorname{Var}(x)</pre>
+          </details>
+        </div>
+        <p>
+          若强行沿用 Xavier 初始化（$\operatorname{Var}(w) = 1/n_{\text{in}}$），每经过一层 ReLU 信号方差就会衰减为原来的 $\frac{1}{2}$，经过 $L$ 层后信号幅度将按 $(1/2)^L$ 指数级坍缩（反向梯度同理消失）。为了抵消这一 $\frac{1}{2}$ 的衰减系数，令 $\frac{1}{2}\,n_{\text{in}} \cdot \operatorname{Var}(w) = 1$，便得到专为 ReLU 设计的 <strong>He（Kaiming）初始化</strong>：
+        </p>
+        <div class="formula-box">
+          $$\operatorname{Var}(w) = \frac{2}{\text{fan\_in}} \;\Longrightarrow\; W \sim \mathcal{N}\!\left(0,\, \sigma_{\text{He}}^2\right), \quad \sigma_{\text{He}} = \sqrt{\frac{2}{\text{fan\_in}}}, \quad b = \mathbf{0}$$
+          <details class="tex-src">
+            <summary>查看 LaTeX 源码</summary>
+            <pre>\operatorname{Var}(w) = \frac{2}{\text{fan\_in}} \;\Longrightarrow\; W \sim \mathcal{N}\!\left(0,\, \sigma_{\text{He}}^2\right), \quad \sigma_{\text{He}} = \sqrt{\frac{2}{\text{fan\_in}}}, \quad b = \mathbf{0}</pre>
+          </details>
+        </div>
+        <p>
+          其中 $\text{fan\_in}$ 为当前层的输入特征维度（本脚本三层分别为 $784$、$128$、$64$），偏置初始化为零向量，从而在训练起点保持各层激活值与梯度尺度平稳。
+        </p>
+
+        <h4 class="inner-heading">3.3 前向传播计算图与中间激活缓存</h4>
+        <p>
+          在批量输入 $\mathbf{X} \in \mathbb{R}^{B \times 784}$ 下，前向传播按层依次完成线性仿射变换与 $\text{ReLU}$ 激活：
+        </p>
+        <div class="formula-box">
+          $$\begin{aligned}
+          \mathbf{Z}^{(1)} &= \mathbf{X}\mathbf{W}^{(1)} + \mathbf{b}^{(1)}, & \mathbf{A}^{(1)} &= \max(\mathbf{0}, \mathbf{Z}^{(1)}) \\
+          \mathbf{Z}^{(2)} &= \mathbf{A}^{(1)}\mathbf{W}^{(2)} + \mathbf{b}^{(2)}, & \mathbf{A}^{(2)} &= \max(\mathbf{0}, \mathbf{Z}^{(2)}) \\
+          \mathbf{Z}^{(3)} &= \mathbf{A}^{(2)}\mathbf{W}^{(3)} + \mathbf{b}^{(3)}
+          \end{aligned}$$
+          <details class="tex-src">
+            <summary>查看 LaTeX 源码</summary>
+            <pre>\begin{aligned}
+\mathbf{Z}^{(1)} &= \mathbf{X}\mathbf{W}^{(1)} + \mathbf{b}^{(1)}, & \mathbf{A}^{(1)} &= \max(\mathbf{0}, \mathbf{Z}^{(1)}) \\
+\mathbf{Z}^{(2)} &= \mathbf{A}^{(1)}\mathbf{W}^{(2)} + \mathbf{b}^{(2)}, & \mathbf{A}^{(2)} &= \max(\mathbf{0}, \mathbf{Z}^{(2)}) \\
+\mathbf{Z}^{(3)} &= \mathbf{A}^{(2)}\mathbf{W}^{(3)} + \mathbf{b}^{(3)}
+\end{aligned}</pre>
+          </details>
+        </div>
+        <p>
+          由于反向传播计算权重梯度与激活掩码时需要用到前向阶段的输入、预激活值 $\mathbf{Z}^{(l)}$ 与激活输出 $\mathbf{A}^{(l)}$，前向过程需要将这些中间张量存入缓存。
+        </p>
+
+        <div class="diagram-box">
+          <svg viewBox="0 0 920 175" width="920" height="175" role="img" aria-label="PureNumPyMNISTMLP 逐层结构与参数量明细">
+            <rect x="14" y="28" width="126" height="94" rx="8" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+            <text x="77" y="54" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">Input x</text>
+            <text x="77" y="76" text-anchor="middle" font-size="11.5" fill="#334155">[B, 784]</text>
+            <text x="77" y="98" text-anchor="middle" font-size="11" fill="#64748b">参数: 0</text>
+
+            <rect x="170" y="20" width="184" height="110" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+            <text x="262" y="44" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e3a8a">Linear 1 + ReLU</text>
+            <text x="262" y="64" text-anchor="middle" font-size="11" fill="#334155">W1:(784,128) b1:(1,128)</text>
+            <text x="262" y="84" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1d4ed8">z1, a1: [B, 128]</text>
+            <text x="262" y="108" text-anchor="middle" font-size="11" fill="#0f766e">784×128 + 128 = 100,480</text>
+
+            <rect x="384" y="20" width="178" height="110" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+            <text x="473" y="44" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e3a8a">Linear 2 + ReLU</text>
+            <text x="473" y="64" text-anchor="middle" font-size="11" fill="#334155">W2:(128,64) b2:(1,64)</text>
+            <text x="473" y="84" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1d4ed8">z2, a2: [B, 64]</text>
+            <text x="473" y="108" text-anchor="middle" font-size="11" fill="#0f766e">128×64 + 64 = 8,256</text>
+
+            <rect x="592" y="20" width="164" height="110" rx="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.5"/>
+            <text x="674" y="44" text-anchor="middle" font-size="12.5" font-weight="700" fill="#4c1d95">Linear 3 (Out)</text>
+            <text x="674" y="64" text-anchor="middle" font-size="11" fill="#334155">W3:(64,10) b3:(1,10)</text>
+            <text x="674" y="84" text-anchor="middle" font-size="11.5" font-weight="600" fill="#6d28d9">logits: [B, 10]</text>
+            <text x="674" y="108" text-anchor="middle" font-size="11" fill="#0f766e">64×10 + 10 = 650</text>
+
+            <rect x="786" y="28" width="120" height="94" rx="8" fill="#fefce8" stroke="#ca8a04" stroke-width="1.5"/>
+            <text x="846" y="56" text-anchor="middle" font-size="12" font-weight="700" fill="#854d0e">总参数量</text>
+            <text x="846" y="82" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">109,386</text>
+            <text x="846" y="102" text-anchor="middle" font-size="11" fill="#475569">float64 矩阵</text>
+
+            <text x="460" y="156" text-anchor="middle" font-size="12" fill="#334155">
+              前向路径：x → z1 = x@W1+b1 → a1 = max(0, z1) → z2 = a1@W2+b2 → a2 = max(0, z2) → logits = a2@W3+b3
+            </text>
+          </svg>
+          <div class="diagram-caption">图 1：PureNumPyMNISTMLP 三层全连接拓扑、张量形状与参数量拆解</div>
+        </div>
+
+        <div class="diagram-box">
+          <svg viewBox="0 0 920 330" width="920" height="330" role="img" aria-label="适配本脚本结构的 784-128-64-10 全连接神经网络结构图">
+            <rect x="0" y="0" width="920" height="330" rx="10" fill="#fafcff"/>
+            <text x="460" y="26" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">PureNumPyMNISTMLP 神经网络结构图（784 → 128 → ReLU → 64 → ReLU → 10 · 总参数量 109,386）</text>
+
+            <!-- 全连接连线层（示意） -->
+            <g stroke="#cbd5e1" stroke-width="1" opacity="0.85">
+              <line x1="126" y1="84" x2="294" y2="74"/><line x1="126" y1="84" x2="294" y2="114"/><line x1="126" y1="84" x2="294" y2="154"/><line x1="126" y1="84" x2="294" y2="210"/>
+              <line x1="126" y1="124" x2="294" y2="74"/><line x1="126" y1="124" x2="294" y2="114"/><line x1="126" y1="124" x2="294" y2="154"/><line x1="126" y1="124" x2="294" y2="210"/>
+              <line x1="126" y1="164" x2="294" y2="74"/><line x1="126" y1="164" x2="294" y2="114"/><line x1="126" y1="164" x2="294" y2="154"/><line x1="126" y1="164" x2="294" y2="210"/>
+              <line x1="126" y1="214" x2="294" y2="74"/><line x1="126" y1="214" x2="294" y2="114"/><line x1="126" y1="214" x2="294" y2="154"/><line x1="126" y1="214" x2="294" y2="210"/>
+
+              <line x1="418" y1="74" x2="546" y2="88"/><line x1="418" y1="74" x2="546" y2="128"/><line x1="418" y1="74" x2="546" y2="168"/><line x1="418" y1="74" x2="546" y2="208"/>
+              <line x1="418" y1="114" x2="546" y2="88"/><line x1="418" y1="114" x2="546" y2="128"/><line x1="418" y1="114" x2="546" y2="168"/><line x1="418" y1="114" x2="546" y2="208"/>
+              <line x1="418" y1="154" x2="546" y2="88"/><line x1="418" y1="154" x2="546" y2="128"/><line x1="418" y1="154" x2="546" y2="168"/><line x1="418" y1="154" x2="546" y2="208"/>
+              <line x1="418" y1="210" x2="546" y2="88"/><line x1="418" y1="210" x2="546" y2="128"/><line x1="418" y1="210" x2="546" y2="168"/><line x1="418" y1="210" x2="546" y2="208"/>
+
+              <line x1="670" y1="88" x2="778" y2="96"/><line x1="670" y1="88" x2="778" y2="136"/><line x1="670" y1="88" x2="778" y2="176"/><line x1="670" y1="88" x2="778" y2="212"/>
+              <line x1="670" y1="128" x2="778" y2="96"/><line x1="670" y1="128" x2="778" y2="136"/><line x1="670" y1="128" x2="778" y2="176"/><line x1="670" y1="128" x2="778" y2="212"/>
+              <line x1="670" y1="168" x2="778" y2="96"/><line x1="670" y1="168" x2="778" y2="136"/><line x1="670" y1="168" x2="778" y2="176"/><line x1="670" y1="168" x2="778" y2="212"/>
+              <line x1="670" y1="208" x2="778" y2="96"/><line x1="670" y1="208" x2="778" y2="136"/><line x1="670" y1="208" x2="778" y2="176"/><line x1="670" y1="208" x2="778" y2="212"/>
+            </g>
+
+            <!-- 1. 输入层 -->
+            <rect x="40" y="48" width="102" height="200" rx="10" fill="#f1f5f9" stroke="#64748b" stroke-width="1.6"/>
+            <text x="91" y="68" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">输入层 x</text>
+            <circle cx="91" cy="94" r="11" fill="#ffffff" stroke="#475569" stroke-width="1.4"/><text x="91" y="98" text-anchor="middle" font-size="9.5" fill="#1e293b">x₁</text>
+            <circle cx="91" cy="128" r="11" fill="#ffffff" stroke="#475569" stroke-width="1.4"/><text x="91" y="132" text-anchor="middle" font-size="9.5" fill="#1e293b">x₂</text>
+            <circle cx="91" cy="162" r="11" fill="#ffffff" stroke="#475569" stroke-width="1.4"/><text x="91" y="166" text-anchor="middle" font-size="9.5" fill="#1e293b">x₃</text>
+            <text x="91" y="191" text-anchor="middle" font-size="13" font-weight="700" fill="#64748b">⋮</text>
+            <circle cx="91" cy="214" r="11" fill="#ffffff" stroke="#475569" stroke-width="1.4"/><text x="91" y="218" text-anchor="middle" font-size="9" fill="#1e293b">x₇₈₄</text>
+            <text x="91" y="240" text-anchor="middle" font-size="10.5" font-weight="600" fill="#334155">[B, 784]</text>
+
+            <!-- 权重标注 W1 -->
+            <rect x="166" y="122" width="96" height="44" rx="6" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.2"/>
+            <text x="214" y="140" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1e40af">W1:(784,128)</text>
+            <text x="214" y="156" text-anchor="middle" font-size="10" fill="#1e3a8a">b1:(1,128)</text>
+            <text x="214" y="182" text-anchor="middle" font-size="9.8" font-weight="600" fill="#0f766e">100,480 参数</text>
+
+            <!-- 2. 隐藏层 1 + ReLU -->
+            <rect x="280" y="48" width="152" height="200" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.7"/>
+            <text x="356" y="67" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e3a8a">隐藏层 1（128）</text>
+            <text x="320" y="84" text-anchor="middle" font-size="9.5" fill="#475569">预激活 z1</text>
+            <text x="394" y="84" text-anchor="middle" font-size="9.5" fill="#0f766e">激活 a1</text>
+            <circle cx="318" cy="104" r="10" fill="#dbeafe" stroke="#2563eb"/><text x="318" y="108" text-anchor="middle" font-size="8.5" fill="#1e3a8a">z₁</text>
+            <circle cx="318" cy="134" r="10" fill="#dbeafe" stroke="#2563eb"/><text x="318" y="138" text-anchor="middle" font-size="8.5" fill="#1e3a8a">z₂</text>
+            <text x="318" y="162" text-anchor="middle" font-size="12" font-weight="700" fill="#2563eb">⋮</text>
+            <circle cx="318" cy="188" r="10" fill="#dbeafe" stroke="#2563eb"/><text x="318" y="192" text-anchor="middle" font-size="7.5" fill="#1e3a8a">z₁₂₈</text>
+
+            <rect x="339" y="102" width="34" height="86" rx="5" fill="#ffffff" stroke="#0d9488" stroke-width="1.5"/>
+            <text x="356" y="149" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f766e" transform="rotate(-90 356 149)">ReLU</text>
+
+            <circle cx="394" cy="104" r="10" fill="#ccfbf1" stroke="#0d9488"/><text x="394" y="108" text-anchor="middle" font-size="8.5" fill="#115e59">a₁</text>
+            <circle cx="394" cy="134" r="10" fill="#ccfbf1" stroke="#0d9488"/><text x="394" y="138" text-anchor="middle" font-size="8.5" fill="#115e59">a₂</text>
+            <text x="394" y="162" text-anchor="middle" font-size="12" font-weight="700" fill="#0d9488">⋮</text>
+            <circle cx="394" cy="188" r="10" fill="#ccfbf1" stroke="#0d9488"/><text x="394" y="192" text-anchor="middle" font-size="7.5" fill="#115e59">a₁₂₈</text>
+            <text x="356" y="236" text-anchor="middle" font-size="10" font-weight="600" fill="#1e40af">z1, a1: [B, 128]</text>
+
+            <!-- 权重标注 W2 -->
+            <rect x="444" y="122" width="84" height="44" rx="6" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.2"/>
+            <text x="486" y="140" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1e40af">W2:(128,64)</text>
+            <text x="486" y="156" text-anchor="middle" font-size="10" fill="#1e3a8a">b2:(1,64)</text>
+            <text x="486" y="182" text-anchor="middle" font-size="9.8" font-weight="600" fill="#0f766e">8,256 参数</text>
+
+            <!-- 3. 隐藏层 2 + ReLU -->
+            <rect x="538" y="48" width="146" height="200" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.7"/>
+            <text x="611" y="67" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e3a8a">隐藏层 2（64）</text>
+            <text x="576" y="84" text-anchor="middle" font-size="9.5" fill="#475569">预激活 z2</text>
+            <text x="647" y="84" text-anchor="middle" font-size="9.5" fill="#0f766e">激活 a2</text>
+            <circle cx="574" cy="104" r="10" fill="#dbeafe" stroke="#2563eb"/><text x="574" y="108" text-anchor="middle" font-size="8.5" fill="#1e3a8a">z₁</text>
+            <circle cx="574" cy="134" r="10" fill="#dbeafe" stroke="#2563eb"/><text x="574" y="138" text-anchor="middle" font-size="8.5" fill="#1e3a8a">z₂</text>
+            <text x="574" y="162" text-anchor="middle" font-size="12" font-weight="700" fill="#2563eb">⋮</text>
+            <circle cx="574" cy="188" r="10" fill="#dbeafe" stroke="#2563eb"/><text x="574" y="192" text-anchor="middle" font-size="8" fill="#1e3a8a">z₆₄</text>
+
+            <rect x="594" y="102" width="34" height="86" rx="5" fill="#ffffff" stroke="#0d9488" stroke-width="1.5"/>
+            <text x="611" y="149" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f766e" transform="rotate(-90 611 149)">ReLU</text>
+
+            <circle cx="648" cy="104" r="10" fill="#ccfbf1" stroke="#0d9488"/><text x="648" y="108" text-anchor="middle" font-size="8.5" fill="#115e59">a₁</text>
+            <circle cx="648" cy="134" r="10" fill="#ccfbf1" stroke="#0d9488"/><text x="648" y="138" text-anchor="middle" font-size="8.5" fill="#115e59">a₂</text>
+            <text x="648" y="162" text-anchor="middle" font-size="12" font-weight="700" fill="#0d9488">⋮</text>
+            <circle cx="648" cy="188" r="10" fill="#ccfbf1" stroke="#0d9488"/><text x="648" y="192" text-anchor="middle" font-size="8" fill="#115e59">a₆₄</text>
+            <text x="611" y="236" text-anchor="middle" font-size="10" font-weight="600" fill="#1e40af">z2, a2: [B, 64]</text>
+
+            <!-- 权重标注 W3 -->
+            <rect x="694" y="122" width="76" height="44" rx="6" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="1.2"/>
+            <text x="732" y="140" text-anchor="middle" font-size="10.2" font-weight="700" fill="#5b21b6">W3:(64,10)</text>
+            <text x="732" y="156" text-anchor="middle" font-size="9.8" fill="#4c1d95">b3:(1,10)</text>
+            <text x="732" y="182" text-anchor="middle" font-size="9.8" font-weight="600" fill="#0f766e">650 参数</text>
+
+            <!-- 4. 输出层 -->
+            <rect x="780" y="48" width="102" height="200" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.7"/>
+            <text x="831" y="68" text-anchor="middle" font-size="11.5" font-weight="700" fill="#4c1d95">输出层 logits</text>
+            <circle cx="831" cy="96" r="11" fill="#ede9fe" stroke="#7c3aed"/><text x="831" y="100" text-anchor="middle" font-size="9.5" fill="#4c1d95">0</text>
+            <circle cx="831" cy="130" r="11" fill="#ede9fe" stroke="#7c3aed"/><text x="831" y="134" text-anchor="middle" font-size="9.5" fill="#4c1d95">1</text>
+            <text x="831" y="160" text-anchor="middle" font-size="12" font-weight="700" fill="#7c3aed">⋮</text>
+            <circle cx="831" cy="186" r="11" fill="#ede9fe" stroke="#7c3aed"/><text x="831" y="190" text-anchor="middle" font-size="9.5" fill="#4c1d95">9</text>
+            <text x="831" y="218" text-anchor="middle" font-size="9.5" fill="#5b21b6">无 Softmax</text>
+            <text x="831" y="236" text-anchor="middle" font-size="10.2" font-weight="600" fill="#4c1d95">[B, 10]</text>
+
+            <!-- 底部反向传播回传条 -->
+            <rect x="40" y="266" width="842" height="46" rx="8" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.3"/>
+            <text x="461" y="286" text-anchor="middle" font-size="11.5" font-weight="700" fill="#991b1b">反向传播（backward_and_step）：Softmax + CrossEntropy → d_logits → (dW3, db3) → ReLU₂掩码 → (dW2, db2) → ReLU₁掩码 → (dW1, db1)</text>
+            <text x="461" y="303" text-anchor="middle" font-size="10.5" fill="#7f1d1d">前向传播（forward）将 x, z1, a1, z2, a2, logits 存入 self.cache，供上述反向梯度计算复用；最后对 W1~W3、b1~b3 执行 SGD 更新。</text>
+          </svg>
+          <div class="diagram-caption">图 1b：适配本脚本结构的神经元级连接示意图（包含预激活 $z$、紧凑 ReLU 方框、激活输出 $a$ 与前/反向路径）</div>
+        </div>
+
+
+        <h3 class="sub-heading impl">代码中的实现</h3>
+        <ul>
+          <li><code>__init__</code> 与 <code>count_params</code>：通过 <code>np.random.default_rng(seed)</code> 与 <code>math.sqrt(2.0 / fan_in)</code> 生成 <code>W1</code>（<code>(784, 128)</code>）、<code>W2</code>（<code>(128, 64)</code>）、<code>W3</code>（<code>(64, 10)</code>），将 <code>b1</code>、<code>b2</code>、<code>b3</code> 初始化为全零 <code>float64</code> 数组，并建立 <code>self.cache</code> 字典；<code>count_params</code> 计算各层与总计 <code>109,386</code> 个参数。</li>
+          <li><code>forward</code>：依次执行 <code>z1 = x @ self.W1 + self.b1</code>、<code>a1 = np.maximum(0.0, z1)</code>、<code>z2 = a1 @ self.W2 + self.b2</code>、<code>a2 = np.maximum(0.0, z2)</code> 与 <code>logits = a2 @ self.W3 + self.b3</code>，将 <code>x</code>、<code>z1</code>、<code>a1</code>、<code>z2</code>、<code>a2</code>、<code>logits</code> 存入 <code>self.cache</code> 后返回 <code>logits</code>。</li>
+        </ul>
+      </section>
+
+      <!-- 第 4 节：损失计算、反向传播与 SGD 更新 -->
+      <section id="sec-4" class="doc-section">
+        <h2>4. 损失与梯度更新：数值稳定 Softmax 交叉熵、链式反传与 SGD</h2>
+        <p class="section-lead">
+          分类模型的训练信号来自损失函数与反向传播梯度：先讲清数值稳定的 Softmax 与交叉熵，再拆解矩阵链式法则与 SGD 更新。
+        </p>
+
+        <h3 class="sub-heading">相关知识点</h3>
+        <h4 class="inner-heading">4.1 数值稳定的 Softmax 与交叉熵损失</h4>
+        <p>
+          对于第 $n$ 条样本的未归一化输出得分 $\mathbf{z}_n = (z_{n,0}, \dots, z_{n,K-1})$（此处 $K = 10$），Softmax 将得分映射为概率分布：
+        </p>
+        <div class="formula-box">
+          $$\hat{p}_{n,k} = \frac{\exp(z_{n,k})}{\sum_{j=0}^{K-1} \exp(z_{n,j})}$$
+          <details class="tex-src">
+            <summary>查看 LaTeX 源码</summary>
+            <pre>\hat{p}_{n,k} = \frac{\exp(z_{n,k})}{\sum_{j=0}^{K-1} \exp(z_{n,j})}</pre>
+          </details>
+        </div>
+        <p>
+          直接计算 $\exp(z_{n,k})$ 时，若 $z_{n,k}$ 较大容易发生浮点数上溢（<code>inf</code>）。利用指数恒等式，令 $m_n = \max_{j} z_{n,j}$，先减去行最大值再做指数运算可保证最大值项为 $\exp(0) = 1$：
+        </p>
+        <div class="formula-box">
+          $$\begin{aligned}
+          \hat{p}_{n,k} &= \frac{\exp(z_{n,k} - m_n)}{\sum_{j=0}^{K-1} \exp(z_{n,j} - m_n)} \\
+          \mathcal{L}_{\text{CE}} &= -\frac{1}{B}\sum_{n=1}^{B} \ln\!\Big(\max(\hat{p}_{n, y_n}, \epsilon_{\text{clip}})\Big)
+          \end{aligned}$$
+          <details class="tex-src">
+            <summary>查看 LaTeX 源码</summary>
+            <pre>\begin{aligned}
+\hat{p}_{n,k} &= \frac{\exp(z_{n,k} - m_n)}{\sum_{j=0}^{K-1} \exp(z_{n,j} - m_n)} \\
+\mathcal{L}_{\text{CE}} &= -\frac{1}{B}\sum_{n=1}^{B} \ln\!\Big(\max(\hat{p}_{n, y_n}, \epsilon_{\text{clip}})\Big)
+\end{aligned}</pre>
+          </details>
+        </div>
+        <p>
+          将 Softmax 与交叉熵合并求导后，损失对原始 <code>logits</code> 的梯度为：
+        </p>
+        <div class="formula-box">
+          $$\frac{\partial \mathcal{L}_{\text{CE}}}{\partial z_{n,k}} = \frac{1}{B}\Big(\hat{p}_{n,k} - \mathbb{I}(k = y_n)\Big)$$
+          <details class="tex-src">
+            <summary>查看 LaTeX 源码</summary>
+            <pre>\frac{\partial \mathcal{L}_{\text{CE}}}{\partial z_{n,k}} = \frac{1}{B}\Big(\hat{p}_{n,k} - \mathbb{I}(k = y_n)\Big)</pre>
+          </details>
+        </div>
+
+        <h4 class="inner-heading">4.2 反向传播矩阵链式法则与 ReLU 导数</h4>
+        <p>
+          在行向量批量约定下，设某线性层前向为 $\mathbf{Z} = \mathbf{H}_{\text{prev}}\mathbf{W} + \mathbf{b}$，已知上游传回的预激活梯度为 $\frac{\partial \mathcal{L}}{\partial \mathbf{Z}} \in \mathbb{R}^{B \times d_{\text{out}}}$，则权重梯度、偏置梯度与向前层的激活梯度分别为：
+        </p>
+        <div class="formula-box">
+          $$\begin{aligned}
+          \frac{\partial \mathcal{L}}{\partial \mathbf{W}} &= \mathbf{H}_{\text{prev}}^{\top} \frac{\partial \mathcal{L}}{\partial \mathbf{Z}}, \qquad
+          \frac{\partial \mathcal{L}}{\partial \mathbf{b}} = \sum_{n=1}^{B} \frac{\partial \mathcal{L}}{\partial \mathbf{Z}_{n,:}} \\
+          \frac{\partial \mathcal{L}}{\partial \mathbf{H}_{\text{prev}}} &= \frac{\partial \mathcal{L}}{\partial \mathbf{Z}} \mathbf{W}^{\top}
+          \end{aligned}$$
+          <details class="tex-src">
+            <summary>查看 LaTeX 源码</summary>
+            <pre>\begin{aligned}
+\frac{\partial \mathcal{L}}{\partial \mathbf{W}} &= \mathbf{H}_{\text{prev}}^{\top} \frac{\partial \mathcal{L}}{\partial \mathbf{Z}}, \qquad
+\frac{\partial \mathcal{L}}{\partial \mathbf{b}} = \sum_{n=1}^{B} \frac{\partial \mathcal{L}}{\partial \mathbf{Z}_{n,:}} \\
+\frac{\partial \mathcal{L}}{\partial \mathbf{H}_{\text{prev}}} &= \frac{\partial \mathcal{L}}{\partial \mathbf{Z}} \mathbf{W}^{\top}
+\end{aligned}</pre>
+          </details>
+        </div>
+        <p>
+          对于 $\text{ReLU}$ 激活，其在 $z &gt; 0$ 时导数为 $1$，在 $z \le 0$ 时导数记为 $0$，因此反向传播经过 $\text{ReLU}$ 时只需按元素乘以布尔掩码 $\mathbb{I}(\mathbf{Z} &gt; 0)$：
+        </p>
+        <div class="formula-box">
+          $$\frac{\partial \mathcal{L}}{\partial \mathbf{Z}^{(l)}} = \frac{\partial \mathcal{L}}{\partial \mathbf{A}^{(l)}} \odot \mathbb{I}\!\left(\mathbf{Z}^{(l)} &gt; \mathbf{0}\right)$$
+          <details class="tex-src">
+            <summary>查看 LaTeX 源码</summary>
+            <pre>\frac{\partial \mathcal{L}}{\partial \mathbf{Z}^{(l)}} = \frac{\partial \mathcal{L}}{\partial \mathbf{A}^{(l)}} \odot \mathbb{I}\!\left(\mathbf{Z}^{(l)} &gt; \mathbf{0}\right)</pre>
+          </details>
+        </div>
+
+        <h4 class="inner-heading">4.3 SGD 参数更新规则</h4>
+        <p>
+          给定学习率 $\eta &gt; 0$（代码参数为 <code>lr</code>），随机梯度下降沿负梯度方向更新每个可学习参数：
+        </p>
+        <div class="formula-box">
+          $$\theta \leftarrow \theta - \eta \frac{\partial \mathcal{L}}{\partial \theta}$$
+          <details class="tex-src">
+            <summary>查看 LaTeX 源码</summary>
+            <pre>\theta \leftarrow \theta - \eta \frac{\partial \mathcal{L}}{\partial \theta}</pre>
+          </details>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>反向传播步骤</th>
+                <th>公式 / NumPy 运算</th>
+                <th>参与张量形状</th>
+                <th>输出形状</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>第 3 层梯度</td>
+                <td><code>dW3 = a2.T @ d_logits</code><br><code>db3 = sum(d_logits, axis=0, keepdims=True)</code></td>
+                <td>$\mathbf{A}^{(2)}:(B,64)$，$\mathrm{d}\mathbf{Z}^{(3)}:(B,10)$</td>
+                <td>$\mathrm{d}\mathbf{W}^{(3)}:(64,10)$，$\mathrm{d}\mathbf{b}^{(3)}:(1,10)$</td>
+              </tr>
+              <tr>
+                <td>回传至 $\mathbf{A}^{(2)}$ 与过 $\text{ReLU}_2$</td>
+                <td><code>da2 = d_logits @ W3.T</code><br><code>dz2 = da2 * (z2 &gt; 0.0)</code></td>
+                <td>$(\mathbf{W}^{(3)})^{\top}:(10,64)$，$\mathbf{Z}^{(2)}:(B,64)$</td>
+                <td>$\mathrm{d}\mathbf{A}^{(2)}:(B,64)$，$\mathrm{d}\mathbf{Z}^{(2)}:(B,64)$</td>
+              </tr>
+              <tr>
+                <td>第 2 层梯度</td>
+                <td><code>dW2 = a1.T @ dz2</code><br><code>db2 = sum(dz2, axis=0, keepdims=True)</code></td>
+                <td>$\mathbf{A}^{(1)}:(B,128)$，$\mathrm{d}\mathbf{Z}^{(2)}:(B,64)$</td>
+                <td>$\mathrm{d}\mathbf{W}^{(2)}:(128,64)$，$\mathrm{d}\mathbf{b}^{(2)}:(1,64)$</td>
+              </tr>
+              <tr>
+                <td>回传至 $\mathbf{A}^{(1)}$ 与过 $\text{ReLU}_1$</td>
+                <td><code>da1 = dz2 @ W2.T</code><br><code>dz1 = da1 * (z1 &gt; 0.0)</code></td>
+                <td>$(\mathbf{W}^{(2)})^{\top}:(64,128)$，$\mathbf{Z}^{(1)}:(B,128)$</td>
+                <td>$\mathrm{d}\mathbf{A}^{(1)}:(B,128)$，$\mathrm{d}\mathbf{Z}^{(1)}:(B,128)$</td>
+              </tr>
+              <tr>
+                <td>第 1 层梯度</td>
+                <td><code>dW1 = x.T @ dz1</code><br><code>db1 = sum(dz1, axis=0, keepdims=True)</code></td>
+                <td>$\mathbf{X}:(B,784)$，$\mathrm{d}\mathbf{Z}^{(1)}:(B,128)$</td>
+                <td>$\mathrm{d}\mathbf{W}^{(1)}:(784,128)$，$\mathrm{d}\mathbf{b}^{(1)}:(1,128)$</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="sub-heading impl">代码中的实现</h3>
+        <ul>
+          <li><code>softmax_cross_entropy</code>：计算 <code>shifted = logits - np.max(logits, axis=1, keepdims=True)</code>、<code>exp_scores</code> 与 <code>probs</code>；索引 <code>correct_probs = probs[np.arange(batch_size), targets]</code>，经 <code>np.clip(..., 1e-12, 1.0)</code> 取负对数均值得到 <code>loss</code>；在 <code>probs.copy()</code> 上对真实类别位置减 <code>1.0</code> 并除以 <code>batch_size</code> 得到 <code>d_logits</code>。</li>
+          <li><code>backward_and_step</code>：取出 <code>self.cache</code> 中的 <code>x, z1, a1, z2, a2</code>，自后向前依次计算 <code>dW3, db3, da2, dz2, dW2, db2, da1, dz1, dW1, db1</code>，随后依次对 <code>W3, b3, W2, b2, W1, b1</code> 执行原地更新 <code>param -= lr * grad</code>。</li>
+          <li><code>predict</code>：调用 <code>self.forward(x)</code> 后取 <code>np.argmax(logits, axis=1)</code> 输出预测类别编号 $[N,]$。</li>
+        </ul>
+      </section>
+
+      <!-- 第 5 节：模型评估组件 -->
+      <section id="sec-5" class="doc-section">
+        <h2>5. 模型评估组件：加权平均 Loss 与准确率计算</h2>
+        <p class="section-lead">
+          评估方法负责衡量模型在未参与梯度更新的验证集或测试集上的损失与分类准确率，下面先讲评估指标与加权汇总原理，再看代码实现。
+        </p>
+
+        <h3 class="sub-heading">相关知识点</h3>
+        <h4 class="inner-heading">5.1 交叉熵 Loss 与准确率（Accuracy）的互补性</h4>
+        <p>
+          <strong>准确率</strong>定义为预测最大得分对应类别与真实标签一致的样本占比：
+        </p>
+        <div class="formula-box">
+          $$\text{Acc} = \frac{1}{N}\sum_{n=1}^{N} \mathbb{I}\!\left(\arg\max_{k \in \{0,\dots,9\}} z_{n,k} = y_n\right)$$
+          <details class="tex-src">
+            <summary>查看 LaTeX 源码</summary>
+            <pre>\text{Acc} = \frac{1}{N}\sum_{n=1}^{N} \mathbb{I}\!\left(\arg\max_{k \in \{0,\dots,9\}} z_{n,k} = y_n\right)</pre>
+          </details>
+        </div>
+        <p>
+          准确率直观易读，但属于阶跃阈值指标，无法体现预测概率分布的校准程度或边缘置信度变化；<strong>平均交叉熵 Loss</strong> 对正确类别概率的微小提升或恶化更加敏感，因此常作为模型选优（如保存 <code>best_model.npz</code>）的连续判据。
+        </p>
+
+        <h4 class="inner-heading">5.2 为什么全集评估必须按批样本数加权？</h4>
+        <p>
+          假设评估集共有 $N$ 条样本，划分为 $M$ 个批次，第 $m$ 个批次的实际样本数为 $B_m$（尾批可能满足 $B_M &lt; B$），其平均损失为 $\bar{\ell}_m$。全集平均损失应为：
+        </p>
+        <div class="formula-box">
+          $$\bar{\ell}_{\text{total}} = \frac{1}{N}\sum_{m=1}^{M} B_m \cdot \bar{\ell}_m$$
+          <details class="tex-src">
+            <summary>查看 LaTeX 源码</summary>
+            <pre>\bar{\ell}_{\text{total}} = \frac{1}{N}\sum_{m=1}^{M} B_m \cdot \bar{\ell}_m</pre>
+          </details>
+        </div>
+        <p>
+          若直接对各批次的 $\bar{\ell}_m$ 做简单算术平均，当尾批样本数明显偏少时会引入权重偏差。
+        </p>
+
+        <h3 class="sub-heading impl">代码中的实现</h3>
+        <ul>
+          <li><code>evaluate_numpy_model</code>：调用 <code>iter_batches(x, y, batch_size=batch_size, shuffle=False)</code> 以固定顺序遍历评估集；在每个批次上调用 <code>model.forward(bx)</code> 与 <code>model.softmax_cross_entropy(logits, by)</code> 计算损失，用 <code>np.argmax(logits, axis=1)</code> 得到预测类别，累加 <code>loss * bx.shape[0]</code> 与 <code>int(np.sum(preds == by))</code>，最终返回 <code>total_loss / n</code> 与 <code>total_correct / n</code>。</li>
+        </ul>
+      </section>
+
+      <!-- 第 6 节：训练后模型的保存方法 -->
+      <section id="sec-6" class="doc-section">
+        <h2>6. 模型保存方法：快照拷贝防污染与双轨原子写盘</h2>
+        <p class="section-lead">
+          模型保存不仅要写出权重，还要规避 NumPy 数组引用污染与写盘中断损坏文件，并同时满足“最佳推理/评估模型”与“最新续训检查点”两类需求。
+        </p>
+
+        <h3 class="sub-heading">相关知识点</h3>
+        <h4 class="inner-heading">6.1 显式拷贝（<code>.copy()</code>）规避数组引用陷阱</h4>
+        <p>
+          在 NumPy 中，将数组引用存入字典而不显式调用 <code>.copy()</code> 时，字典项与原模型参数共享底层内存缓冲。一旦后续训练继续执行原地参数更新，之前保存的快照也会随之改变，导致存档状态失真。
+        </p>
+
+        <h4 class="inner-heading">6.2 推理所需统计量与续训元数据的完整保存</h4>
+        <p>
+          加载权重做预测或评估时，若输入经过标准化，必须同步读取训练时保存的 <code>mean</code> 与 <code>std</code>，才能保证特征分布对齐；若要支持后续续训，则还需把当前轮次 <code>epoch</code>、全局步数 <code>global_step</code> 以及历史最佳验证指标（<code>best_val_loss</code>、<code>best_val_acc</code>、<code>best_epoch</code>）一并写入检查点。
+        </p>
+
+        <h4 class="inner-heading">6.3 原子写盘（Atomic Replace）与双轨存档机制</h4>
+        <p>
+          直接覆盖写入目标文件时，若中途发生断电、异常或中断，可能留下不完整的损坏文件。先写入同目录下临时文件，待完整写入后再通过原子替换（<code>Path.replace</code>）覆盖目标路径，可保证目标文件始终处于完整状态。配合<strong>双轨保存</strong>：<code>best_model.npz</code> 仅在验证集 Loss 刷新历史最低时保存，<code>last_checkpoint.npz</code> 则在每个 Epoch 结束时均更新。
+        </p>
+
+        <div class="diagram-box">
+          <svg viewBox="0 0 920 165" width="920" height="165" role="img" aria-label="快照拷贝与原子双轨存档机制">
+            <rect x="16" y="24" width="250" height="114" rx="9" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+            <text x="141" y="48" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e3a8a">1. build_model_payload 快照</text>
+            <text x="141" y="70" text-anchor="middle" font-size="11.5" fill="#334155">W1~W3, b1~b3 全部 .copy()</text>
+            <text x="141" y="90" text-anchor="middle" font-size="11.5" fill="#334155">打包 mean, std (float64)</text>
+            <text x="141" y="110" text-anchor="middle" font-size="11.5" fill="#334155">可选合并 extra（不覆盖核心键）</text>
+
+            <rect x="302" y="24" width="276" height="114" rx="9" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.5"/>
+            <text x="440" y="48" text-anchor="middle" font-size="12.5" font-weight="700" fill="#115e59">2. save_npz_atomic 原子替换</text>
+            <text x="440" y="70" text-anchor="middle" font-size="11.5" fill="#334155">写入临时文件 .{stem}.tmp.npz</text>
+            <text x="440" y="90" text-anchor="middle" font-size="11.5" fill="#334155">np.savez 完整落盘缓冲区</text>
+            <text x="440" y="110" text-anchor="middle" font-size="11.5" fill="#0f766e" font-weight="600">tmp_actual.replace(filepath)</text>
+
+            <rect x="614" y="20" width="290" height="54" rx="8" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+            <text x="759" y="43" text-anchor="middle" font-size="12" font-weight="700" fill="#92400e">轨道 A：best_model.npz</text>
+            <text x="759" y="62" text-anchor="middle" font-size="11" fill="#334155">仅当 val_loss &lt; best_val_loss 时更新</text>
+
+            <rect x="614" y="88" width="290" height="54" rx="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.5"/>
+            <text x="759" y="111" text-anchor="middle" font-size="12" font-weight="700" fill="#4c1d95">轨道 B：last_checkpoint.npz</text>
+            <text x="759" y="130" text-anchor="middle" font-size="11" fill="#334155">每 Epoch 结束均更新（含 epoch/step 等）</text>
+
+            <line x1="266" y1="81" x2="300" y2="81" stroke="#0f766e" stroke-width="2"/>
+            <line x1="578" y1="62" x2="612" y2="47" stroke="#d97706" stroke-width="2"/>
+            <line x1="578" y1="98" x2="612" y2="115" stroke="#7c3aed" stroke-width="2"/>
+          </svg>
+          <div class="diagram-caption">图 2：快照拷贝、原子替换写盘与双轨存档协作机制</div>
+        </div>
+
+        <h3 class="sub-heading impl">代码中的实现</h3>
+        <ul>
+          <li><code>build_model_payload</code>：对 <code>W1~W3</code> 与 <code>b1~b3</code> 逐一执行 <code>.copy()</code> 写入字典，将 <code>stats["mean"]</code> 与 <code>stats["std"]</code> 转为 <code>np.float64</code> 一维数组；若传入 <code>extra</code>，仅在 <code>k not in payload</code> 时拷贝或包装为 <code>np.ndarray</code> 合并。</li>
+          <li><code>save_npz_atomic</code>：先调用 <code>filepath.parent.mkdir(parents=True, exist_ok=True)</code> 创建目录，构造 <code>tmp_base = filepath.parent / f".{filepath.stem}.tmp"</code> 与 <code>tmp_actual = Path(f"{tmp_base}.npz")</code>，调用 <code>np.savez(tmp_base, **arrays)</code> 写入后再通过 <code>tmp_actual.replace(filepath)</code> 原子替换目标文件。</li>
+        </ul>
+      </section>
+
+      <!-- 第 7 节：模型训练循环与主入口 -->
+      <section id="sec-7" class="doc-section">
+        <h2>7. 模型训练循环与主入口：闭环调度、双轨落盘与脚本启动</h2>
+        <p class="section-lead">
+          <code>train_mnist_numpy</code> 与 <code>__main__</code> 入口将前述组件组织为完整的训练与评估主流程。
+        </p>
+
+        <h3 class="sub-heading">相关知识点</h3>
+        <h4 class="inner-heading">7.1 Epoch 轮次与 Mini-Batch 步数的层级关系</h4>
+        <p>
+          一个 <strong>Epoch</strong> 表示完整遍历一遍训练集（例如 $50,000$ 条样本、批量大小 $B = 128$ 时，每轮约 $\lceil 50000 / 128 \rceil = 391$ 个训练步 <code>global_step</code>）。外层循环按 Epoch 汇总整轮训练指标、评估验证集并管理存档；内层循环按 Batch 推进前向、损失、反向传播与参数更新。
+        </p>
+
+        <h4 class="inner-heading">7.2 随机数种子与独立随机流隔离</h4>
+        <p>
+          模型权重初始化与训练批次打乱使用独立的随机数生成器实例，有助于保持实验可复现并避免打乱序列与初始化状态互相干扰。
+        </p>
+
+        <h3 class="sub-heading impl">代码中的实现</h3>
+        <ul>
+          <li><code>train_mnist_numpy</code>：调用 <code>load_mnist_numpy</code> 加载数据集与 <code>stats</code>，实例化 <code>PureNumPyMNISTMLP(seed=seed)</code> 与 <code>train_rng = np.random.default_rng(seed + 1)</code>，初始化 <code>best_path</code>、<code>last_path</code>、<code>best_val_loss = float("inf")</code>、<code>best_val_acc = 0.0</code>、<code>best_epoch = -1</code> 与 <code>global_step = 0</code>。</li>
+          <li>训练与验证循环：在每个 Epoch 内遍历 <code>iter_batches(..., shuffle=True, rng=train_rng)</code>，依次调用 <code>forward</code>、<code>softmax_cross_entropy</code>、<code>backward_and_step(d_logits, lr=lr)</code>、<code>global_step += 1</code> 并加权累加训练 Loss 与正确数；Epoch 末调用 <code>evaluate_numpy_model</code> 计算验证集 Loss 与 Acc。</li>
+          <li>双轨落盘与测试验收：当 <code>val_loss &lt; best_val_loss</code> 时更新最佳指标并调用 <code>save_npz_atomic(best_path, build_model_payload(model, stats))</code>；每轮均调用 <code>save_npz_atomic(last_path, build_model_payload(model, stats, extra={...}))</code> 记录 <code>epoch</code>、<code>global_step</code>、<code>best_val_loss</code>、<code>best_val_acc</code>、<code>best_epoch</code>；训练结束后评估测试集并输出汇总日志。</li>
+          <li><code>if __name__ == "__main__":</code>：创建 <code>./data</code> 目录并以默认参数（<code>val_size=10_000</code>、<code>batch_size=128</code>、<code>epochs=10</code>、<code>lr=0.1</code>、<code>normalize_stats=True</code>、<code>seed=42</code>）调用 <code>train_mnist_numpy</code>。</li>
+        </ul>
+      </section>
+
+      <!-- 第 8 节：配套训练工程实践与细节说明 -->
+      <section id="sec-8" class="doc-section">
+        <h2>8. 配套训练工程实践与细节说明</h2>
+        <p class="section-lead">
+          要把训练脚本从“能跑通”变成“可靠、可复现、易排障”，还需要一套配套的工程实践步骤与细节规范。下面按实验准备、链路验证、过程盯盘、存档与迁移四个阶段展开说明。
+        </p>
+
+        <h3 class="sub-heading">8.1 配套训练工程实践关键步骤</h3>
+        <ol>
+          <li><strong>步骤一：环境隔离与目录规划</strong>
+            <p>为不同实验或框架阶段维护独立的 Python 虚拟环境，明确划分原始数据目录（如 <code>./data</code>）与检查点输出目录（如 <code>./checkpoints_numpy</code>），避免多次实验互相覆盖或依赖包版本冲突。</p>
+          </li>
+          <li><strong>步骤二：先做极小样本过拟合冒烟（Sanity Check）</strong>
+            <p>在正式跑完整轮次前，可先用极少量样本（例如几十到几百条）和较小轮次做快速过拟合测试：若模型连极小样本的 Loss 都无法下降，通常说明形状对齐、标签索引、损失定义或学习率存在问题；若能迅速把极小样本 Loss 降下来，再扩大到全量训练集与验证集。</p>
+          </li>
+          <li><strong>步骤三：固定划分与无泄漏预处理对齐</strong>
+            <p>先固定训练/验证/测试集边界，仅用训练集计算均值与标准差，并将统计量随模型一起保存；后续评估与推理时严格复用同一套统计量与输入形状约定。</p>
+          </li>
+          <li><strong>步骤四：训练过程“曲线 + 指标 + 样例”联合盯盘</strong>
+            <p>不要只盯单一数字或单条曲线：同时观察训练 Loss 与验证 Loss 的变化趋势（判断欠拟合、正常收敛还是过拟合），结合验证准确率与典型误分类样本做综合判断。</p>
+          </li>
+          <li><strong>步骤五：双轨存档管理与测试集最终验收</strong>
+            <p>训练期间依赖 <code>best_model.npz</code> 保留验证集最优模型、依赖 <code>last_checkpoint.npz</code> 保留最新进度；全部调优与选优结束后，再在独立测试集上做最终评估，并记录种子、超参数与关键指标留痕。</p>
+          </li>
+        </ol>
+
+        <h3 class="sub-heading">8.2 配套工程细节说明与常见排障对照</h3>
+        <ul>
+          <li><strong>细节一：损失不降、震荡或出现 <code>NaN</code></strong>
+            <p>若 Loss 震荡甚至变为 <code>NaN</code>，优先检查学习率 <code>lr</code> 是否偏大、输入特征是否未做缩放/标准化、指数或对数运算是否存在溢出/零值保护不足；若 Loss 几乎不动，则检查标签是否错位、维度是否转置错误或梯度是否未正确回传。</p>
+          </li>
+          <li><strong>细节二：形状与维度 mismatch 排障</strong>
+            <p>在手写矩阵运算中，每一步都要核对二维批矩阵与权重的乘法顺序：若输入为 $(B, D_{\text{in}})$、权重为 $(D_{\text{in}}, D_{\text{out}})$，则线性变换为 $\mathbf{X}\mathbf{W} + \mathbf{b}$，反向传播时 $\mathrm{d}\mathbf{W} = \mathbf{H}_{\text{prev}}^{\top}\mathrm{d}\mathbf{Z}$、$\mathrm{d}\mathbf{H}_{\text{prev}} = \mathrm{d}\mathbf{Z}\mathbf{W}^{\top}$、$\mathrm{d}\mathbf{b} = \sum_{\text{axis}=0,\text{keepdims}=\text{True}}\mathrm{d}\mathbf{Z}$。维度一旦错位，先打印各张量 <code>.shape</code> 逐层核对。</p>
+          </li>
+          <li><strong>细节三：为什么输出层不提前放 Softmax？</strong>
+            <p>网络最后一层直接输出未归一化的 <code>logits</code>，在计算交叉熵损失时统一做数值稳定的 Softmax 与梯度计算，既避免了提前归一化带来的多余数值步骤，也与主流深度学习框架中将 Logits 与交叉熵合并计算的惯例保持一致。</p>
+          </li>
+          <li><strong>细节四：实验留痕与向框架演进的边界</strong>
+            <p>每次运行建议记录随机种子、数据划分口径、批量大小、学习率、轮次及最优/最终指标，方便横向对比。当模型规模增大、需要 GPU 加速、自动求导或更丰富的优化器与调度器时，可将本脚本的张量与闭环思路平滑迁移到 PyTorch 等框架中。</p>
+          </li>
+        </ul>
+
+        <div class="callout tip">
+          <div class="callout-title">学习与实践建议</div>
+          建议先对照第 1~7 节把纯 NumPy 前向、反传、评估与双轨存档的每一行代码读顺，再按第 8 节的五步工程流程做一次完整运行与结果记录；这样既能扎牢底层原理，也能养成规范的实验习惯。
+        </div>
+      </section>
+
+
+      <!-- 第 9 节：代码逐行 / 逐模块注释分析 -->
+      <section id="sec-9" class="doc-section">
+        <h2>9. 代码逐行 / 逐模块注释分析</h2>
+        <p class="section-lead">
+          本章将完整脚本按<strong>模块</strong>与<strong>关键逐行逻辑</strong>展开精细注释说明，标明每行代码的输入/输出形状、数据类型、数值保护意图及状态流转，方便对照源码逐句精读。
+        </p>
+
+        <h3 class="sub-heading">9.1 模块一：依赖导入与 IDX 二进制读取器（_read_idx_images / _read_idx_labels）</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>代码片段 / 关键行</th>
+                <th>逐行注释与职责说明</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>import gzip, math</code><br><code>from pathlib import Path</code><br><code>import numpy as np</code></td>
+                <td>仅引入标准库 <code>gzip</code>（解压 <code>.gz</code> IDX 文件）、<code>math</code>（计算 $\sqrt{2/	ext{fan\_in}}$ 初始化标准差）、<code>pathlib.Path</code>（跨平台路径拼接与文件存在性检查）以及纯数值计算核心 <code>numpy</code>。</td>
+              </tr>
+              <tr>
+                <td><code>open_fn = gzip.open if path.suffix == ".gz" else open</code></td>
+                <td>根据文件后缀自动判断是否为 Gzip 压缩包；若为 <code>.gz</code> 则走流式解压读取，否则直接以二进制方式打开已解压的原始 IDX 文件。</td>
+              </tr>
+              <tr>
+                <td><code>data = np.frombuffer(f.read(), dtype=np.uint8, offset=16)</code></td>
+                <td>一次性读取字节流并映射为无符号 8 位整数 <code>uint8</code> 视图；<code>offset=16</code> 跳过 IDX3 图像文件头（4 个 32 位大端整数：魔数、样本数、行数、列数，共 16 字节）。</td>
+              </tr>
+              <tr>
+                <td><code>return data.reshape(-1, 784)</code></td>
+                <td>将连续像素字节按行优先重塑为二维矩阵 <code>(N, 784)</code>，其中 <code>-1</code> 自动推断总样本数 $N$，<code>784 = 28 * 28</code> 表示展平后的单张图像特征长度。</td>
+              </tr>
+              <tr>
+                <td><code>labels = np.frombuffer(f.read(), dtype=np.uint8, offset=8)</code><br><code>return labels.astype(np.int64)</code></td>
+                <td>跳过 IDX1 标签文件 8 字节文件头（魔数与样本数各占 4 字节）读取类别字节；随后转为 <code>np.int64</code>，避免后续花式索引 <code>probs[np.arange(batch_size), targets]</code> 出现整数类型窄化或溢出隐患。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="sub-heading">9.2 模块二：数据集加载、切分、标准化与批迭代器（load_mnist_numpy / iter_batches）</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>代码片段 / 关键行</th>
+                <th>逐行注释与职责说明</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>raw_dir = Path(data_dir) / "MNIST" / "raw"</code><br><code>has_local_idx = all(...)</code></td>
+                <td>定位标准离线目录并检查 4 个核心文件（训练/测试图像与标签）是否存在 <code>.gz</code> 或未压缩版本；全部存在即判定为本地离线可用，避免盲目依赖外部包。</td>
+              </tr>
+              <tr>
+                <td><code>x_full = _read_idx_images(...).astype(np.float64) / 255.0</code></td>
+                <td>将 <code>uint8</code> 像素转换为双精度浮点数 <code>float64</code> 并除以 <code>255.0</code>，缩放到 $[0, 1]$ 区间，防止后续矩阵乘法与平方/均值计算发生整型截断或数值精度不足。</td>
+              </tr>
+              <tr>
+                <td><code>else: from torchvision import datasets ... download=False</code></td>
+                <td>本地 IDX 缺失时的兜底分支：尝试从本地缓存加载 <code>torchvision.datasets.MNIST</code>，显式设置 <code>download=False</code> 防止意外联网下载，并将张量统一转为 <code>(N, 784)</code> <code>float64</code> 与 <code>(N,)</code> <code>int64</code> 数组。</td>
+              </tr>
+              <tr>
+                <td><code>if not (0 &lt; val_size &lt; x_full.shape[0]): raise ValueError(...)</code></td>
+                <td>校验验证集规模 <code>val_size</code> 必须严格落在 $(0, N_{	ext{full}})$ 内，防止空训练集或空验证集导致后续均值计算或评估报错。</td>
+              </tr>
+              <tr>
+                <td><code>split_idx = x_full.shape[0] - val_size</code><br><code>x_train, y_train = x_full[:split_idx], y_full[:split_idx]</code><br><code>x_val, y_val = x_full[split_idx:], y_full[split_idx:]</code></td>
+                <td>按固定边界将官方 60,000 条训练数据拆分为训练集（默认 50,000）与验证集（默认 10,000），官方 10,000 条测试集 <code>(x_test, y_test)</code> 单独保留。</td>
+              </tr>
+              <tr>
+                <td><code>mean = float(np.mean(x_train))</code><br><code>std = float(np.std(x_train))</code><br><code>std = std if std &gt; 1e-8 else 1.0</code></td>
+                <td><strong>仅用训练集</strong>拟合均值与标准差，并用 <code>1e-8</code> 保护除零；随后将同一组 <code>(mean, std)</code> 应用于 <code>x_train</code>、<code>x_val</code>、<code>x_test</code>，杜绝数据泄漏并将 <code>stats</code> 返回给存档模块。</td>
+              </tr>
+              <tr>
+                <td><code>indices = gen.permutation(n) if shuffle else np.arange(n)</code><br><code>for start in range(0, n, batch_size): ... yield x[idx], y[idx]</code></td>
+                <td>训练时按随机置换索引切分小批量，评估时按顺序索引切分；最后一批若不足 <code>batch_size</code> 会自然截断为剩余样本，由调用方按实际批大小加权汇总。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="sub-heading">9.3 模块三：三层 MLP 网络、稳定 Softmax-CE、反向传播与评估</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>代码片段 / 关键行</th>
+                <th>逐行注释与职责说明</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>self.W1 = rng.normal(0.0, math.sqrt(2.0 / 784), size=(784, 128))</code><br><code>self.b1 = np.zeros((1, 128), dtype=np.float64)</code></td>
+                <td>对 <code>W1</code>（784→128）、<code>W2</code>（128→64）、<code>W3</code>（64→10）使用均值为 <code>0.0</code>、标准差为 $\sqrt{2/	ext{fan\_in}}$ 的 He 正态初始化，偏置向量初始化为全零行向量 <code>(1, out_dim)</code>。</td>
+              </tr>
+              <tr>
+                <td><code>z1 = x @ self.W1 + self.b1</code><br><code>a1 = np.maximum(0.0, z1)</code></td>
+                <td>前向线性变换与 $	ext{ReLU}$ 激活：<code>x</code> 形状 <code>[B, 784]</code> 与 <code>W1</code> <code>[784, 128]</code> 相乘得到 <code>z1</code> <code>[B, 128]</code>，偏置 <code>b1</code> <code>[1, 128]</code> 沿批次维广播相加；<code>np.maximum(0.0, z1)</code> 实现 $	ext{ReLU}$ 非线性激活；第二层同理映射至 64 维，第三层输出 <code>[B, 10]</code> 未归一化 <code>logits</code>。</td>
+              </tr>
+              <tr>
+                <td><code>self.cache = {"x": x, "z1": z1, "a1": a1, "z2": z2, "a2": a2, "logits": logits}</code></td>
+                <td>缓存本批次前向中间张量，供紧随其后的 <code>backward_and_step</code> 计算权重梯度与 $	ext{ReLU}$ 梯度掩码。</td>
+              </tr>
+              <tr>
+                <td><code>shifted = logits - np.max(logits, axis=1, keepdims=True)</code><br><code>probs = np.exp(shifted) / np.sum(np.exp(shifted), axis=1, keepdims=True)</code></td>
+                <td>数值稳定 Softmax：先减去每行最大值再做指数与归一化，避免 <code>np.exp</code> 在大数值下发生 <code>inf</code> 溢出；<code>keepdims=True</code> 保持 <code>[B, 1]</code> 以便按行广播。</td>
+              </tr>
+              <tr>
+                <td><code>loss = -float(np.mean(np.log(np.clip(correct_probs, 1e-12, 1.0))))</code><br><code>d_logits = probs.copy(); d_logits[np.arange(batch_size), targets] -= 1.0; d_logits /= batch_size</code></td>
+                <td>取出每条样本真实标签对应的预测概率并裁剪下界 <code>1e-12</code> 防止 $\log(0)$；随后在概率拷贝上对真实类别减 <code>1.0</code> 并除以 <code>batch_size</code>，得到 Softmax + 交叉熵对 <code>logits</code> 的平均梯度。</td>
+              </tr>
+              <tr>
+                <td><code>dW3 = a2.T @ d_logits; db3 = np.sum(d_logits, axis=0, keepdims=True); da2 = d_logits @ self.W3.T</code><br><code>dz2 = da2 * (z2 &gt; 0.0)</code></td>
+                <td>自输出层向输入层逆向链式求导：矩阵转置乘法累计权重梯度并消去批次维，<code>axis=0, keepdims=True</code> 求和得到 <code>(1, out_dim)</code> 偏置梯度，乘以 <code>(z &gt; 0.0)</code> 布尔掩码完成 $	ext{ReLU}$ 反向传播，最后执行 <code>param -= lr * grad</code> 完成 SGD 更新。</td>
+              </tr>
+              <tr>
+                <td><code>evaluate_numpy_model</code>：<code>total_loss += loss * bx.shape[0]</code> ... <code>return total_loss / n, total_correct / n</code></td>
+                <td>按实际批大小 <code>bx.shape[0]</code> 加权累计交叉熵损失并统计预测正确的样本总数，最后除以评估集总样本数 $N$，保证尾批情况下全集平均 Loss 与准确率无偏。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="sub-heading">9.4 模块四：快照拷贝、原子写盘、双轨训练闭环与脚本入口</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>代码片段 / 关键行</th>
+                <th>逐行注释与职责说明</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>"W1": model.W1.copy(), ..., "mean": np.array([stats["mean"]], dtype=np.float64)</code></td>
+                <td><code>build_model_payload</code> 对全部权重与偏置调用 <code>.copy()</code> 生成独立副本，防止后续训练原地修改参数时污染已保存快照；同时将标准化统计量 <code>mean</code>、<code>std</code> 打包进字典，若传入 <code>extra</code> 则在不覆盖核心权重键的前提下合并附加状态。</td>
+              </tr>
+              <tr>
+                <td><code>tmp_base = filepath.parent / f".{filepath.stem}.tmp"</code><br><code>tmp_actual = Path(f"{tmp_base}.npz")</code><br><code>np.savez(tmp_base, **arrays); tmp_actual.replace(filepath)</code></td>
+                <td><code>save_npz_atomic</code> 先创建目标父目录，写入临时 <code>.npz</code> 文件并在完整落盘后调用 <code>.replace(filepath)</code> 原子替换目标路径，避免写盘中途异常导致检查点文件损坏。</td>
+              </tr>
+              <tr>
+                <td><code>train_rng = np.random.default_rng(seed + 1)</code><br><code>global_step += 1</code></td>
+                <td>在 <code>train_mnist_numpy</code> 中为批次打乱分配独立随机数流（<code>seed + 1</code>），并在每个 Batch 更新后递增 <code>global_step</code> 追踪全局迭代步数。</td>
+              </tr>
+              <tr>
+                <td><code>if val_loss &lt; best_val_loss: ... save_npz_atomic(best_path, build_model_payload(model, stats))</code><br><code>save_npz_atomic(last_path, build_model_payload(model, stats, extra={...}))</code></td>
+                <td>双轨存档核心逻辑：仅当当前轮次验证集 Loss 优于历史最佳 <code>best_val_loss</code> 时更新 <code>best_model.npz</code>（用于评估与推理）；每个 Epoch 结束均更新 <code>last_checkpoint.npz</code>（附带 <code>epoch</code>、<code>global_step</code>、<code>best_val_loss</code>、<code>best_val_acc</code>、<code>best_epoch</code>，便于后续扩展续训）。</td>
+              </tr>
+              <tr>
+                <td><code>test_loss, test_acc = evaluate_numpy_model(model, x_test, y_test, batch_size=256)</code><br><code>if __name__ == "__main__": ... train_mnist_numpy(...)</code></td>
+                <td>训练循环结束后在独立测试集上评估最终泛化性能并打印汇总信息；脚本直接运行时确保 <code>./data</code> 目录存在并以默认超参数启动训练。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <div class="footer-note">
+        马哥教育 · AI Infra · 纯 NumPy 手写 MNIST MLP 解析文档（v6 · 折叠源码背景透明优化 + 新增逐行/逐模块注释分析章）
+      </div>
+    </main>
+  </div>
+
+  <script>
+    // 暗水印元数据签名（不可枚举只读属性）
+    const __BRAND_WATERMARK__ = Object.freeze({
+      org: "马哥教育 · AI Infra",
+      encoded: "\u9a6c\u54e5\u6559\u80b2\u0020\u00b7\u0020\u0041\u0049\u0020\u0049\u006e\u0066\u0072\u0061",
+      b64: "6ams5ZOl5pWZ6IKyIC4gQUkgSW5mcmE="
+    });
+    try {
+      Object.defineProperty(window, "__MAGE_AI_INFRA_WM__", {
+        value: __BRAND_WATERMARK__.org,
+        writable: false,
+        enumerable: false,
+        configurable: false
+      });
+    } catch (e) {}
+
+    // 初始化低密度平铺、极高透明度明水印 + 离屏 Canvas LSB 暗水印
+    (function initWatermarks() {
+      const wmText = __BRAND_WATERMARK__.org;
+      const svgStr = `<svg xmlns="http://www.w3.org/2000/svg" width="440" height="290" viewBox="0 0 440 290">` +
+        `<text x="220" y="145" text-anchor="middle" dominant-baseline="middle" ` +
+        `fill="rgba(15, 23, 42, 0.032)" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" ` +
+        `font-size="16" font-weight="600" letter-spacing="2" transform="rotate(-24 220 145)">${wmText}</text></svg>`;
+      const encodedSvg = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgStr);
+      const overlay = document.getElementById("visible-watermark-layer");
+      if (overlay) {
+        overlay.style.backgroundImage = `url("${encodedSvg}")`;
+      }
+
+      // 暗水印：UTF-8 比特流写入离屏 Canvas 像素最低有效位（LSB）
+      try {
+        const bytes = new TextEncoder().encode(wmText);
+        const canvas = document.createElement("canvas");
+        canvas.width = 64;
+        canvas.height = 16;
+        const ctx = canvas.getContext("2d");
+        const imgData = ctx.createImageData(64, 16);
+        for (let i = 0; i < imgData.data.length; i += 4) {
+          imgData.data[i] = 248;
+          imgData.data[i + 1] = 250;
+          imgData.data[i + 2] = 252;
+          imgData.data[i + 3] = 2;
+        }
+        for (let bIdx = 0; bIdx < bytes.length; bIdx++) {
+          for (let bit = 0; bit < 8; bit++) {
+            const pxIdx = (bIdx * 8 + bit) * 4;
+            if (pxIdx < imgData.data.length) {
+              const bitVal = (bytes[bIdx] >> bit) & 1;
+              imgData.data[pxIdx] = (imgData.data[pxIdx] & 0xFE) | bitVal;
+            }
+          }
+        }
+        ctx.putImageData(imgData, 0, 0);
+        document.documentElement.setAttribute("data-stego-png", canvas.toDataURL("image/png"));
+      } catch (e) {}
+    })();
+  </script>
+</body>
+</html>
