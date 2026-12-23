@@ -213,19 +213,19 @@ def _luong_step(
 
 ### 2. Luong 注意力有几种计算方式？
 
-在算出对齐权重 $`\alpha_{t,s}`$ 与上下文向量 $`\mathbf{c}_t = \sum_s \alpha_{t,s}\bar{\mathbf{h}}_s`$ 之前，Luong 针对**打分函数 $`\operatorname{score}(\mathbf{h}_t, \bar{\mathbf{h}}_s)`$** 给出了 **3 种核心计算方式**：
+用 $`e_{t,s}`$ 表示解码器在第 $`t`$ 步对源端第 $`s`$ 个位置的打分。Luong 注意力可以用以下三种方式计算该分数，再通过 Softmax 得到对齐权重 $`\alpha_{t,s}`$，最后加权求和得到上下文向量 $`\mathbf{c}_t`$。
 
 
 
 | **打分计算方式** | **公式**                                                     | **参数与非线性**                                    | **维度要求与计算特点**                                       |
 | ---------------- | ------------------------------------------------------------ | --------------------------------------------------- | ------------------------------------------------------------ |
-| 1. 点积          | $`\operatorname{score}(\mathbf{h}_t, \bar{\mathbf{h}}_s) = \mathbf{h}_t^{\top}\bar{\mathbf{h}}_s`$ | 无额外打分参数，无 $`\tanh`$                          | 要求 $`\mathbf{h}_t`$ 与 $`\bar{\mathbf{h}}_s`$ 维度相同；直接内积，最轻量、最贴近矩阵乘 |
-| 2. 通用 / 双线性 | $`\operatorname{score}(\mathbf{h}_t, \bar{\mathbf{h}}_s) = \mathbf{h}_t^{\top}\mathbf{W}_a\bar{\mathbf{h}}_s`$ | 含可学习矩阵 $`\mathbf{W}_a`$，无 $`\tanh`$             | 可连接不同维度或学习线性映射；计算紧凑，利于批量矩阵乘法     |
-| 3. 拼接 / 加性   | $`\operatorname{score}(\mathbf{h}_t, \bar{\mathbf{h}}_s) = \mathbf{v}_a^{\top}\tanh\!\left(\mathbf{W}_a[\mathbf{h}_t;\bar{\mathbf{h}}_s]\right)`$ | 含 $`\mathbf{W}_a`$、$`\mathbf{v}_a`$ 与 $`\tanh`$ 非线性 | 拼接后经非线性变换打分，表达灵活，但算子开销高于 Dot / General |
+| 1. 点积          | $`e_{t,s} = \mathbf{h}_t^{\top}\bar{\mathbf{h}}_s`$ | 无额外打分参数，无 $`\tanh`$                          | 要求 $`\mathbf{h}_t`$ 与 $`\bar{\mathbf{h}}_s`$ 维度相同；直接内积，最轻量、最贴近矩阵乘 |
+| 2. 通用 / 双线性 | $`e_{t,s} = \mathbf{h}_t^{\top}\mathbf{W}_a\bar{\mathbf{h}}_s`$ | 含可学习矩阵 $`\mathbf{W}_a`$，无 $`\tanh`$             | 可连接不同维度或学习线性映射；计算紧凑，利于批量矩阵乘法     |
+| 3. 拼接 / 加性   | $`e_{t,s} = \mathbf{v}_a^{\top}\tanh\!\left(\mathbf{W}_a[\mathbf{h}_t;\bar{\mathbf{h}}_s]\right)`$ | 含 $`\mathbf{W}_a`$、$`\mathbf{v}_a`$ 与 $`\tanh`$ 非线性 | 拼接后经非线性变换打分，表达灵活，但算子开销高于 Dot / General |
 
 得到各候选位置的打分后，后续步骤统一为：
 
-1. **归一化**：$`\alpha_{t,s} = \dfrac{\exp(\operatorname{score}(\mathbf{h}_t, \bar{\mathbf{h}}_s))}{\sum_{s'} \exp(\operatorname{score}(\mathbf{h}_t, \bar{\mathbf{h}}_{s'}))}`$
+1. **归一化**：$`\alpha_{t,s} = \frac{\exp(e_{t,s})}{\sum_{j=1}^{S}\exp(e_{t,j})}`$，其中 $`S`$ 为源序列长度。
 2. **加权聚合**：$`\mathbf{c}_t = \sum_s \alpha_{t,s}\bar{\mathbf{h}}_s`$
 3. **状态融合**：$`\tilde{\mathbf{h}}_t = \tanh\!\left(\mathbf{W}_c[\mathbf{c}_t; \mathbf{h}_t]\right)`$
 
