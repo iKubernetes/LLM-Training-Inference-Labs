@@ -316,7 +316,7 @@ class CharBiRNN(nn.Module):
 
 该示例脚本的核心在于把“读入整段源文本”与“逐步生成精炼摘要/改写序列”拆成了独立的编码器（Encoder）**与**解码器（Decoder）两个阶段，并通过一个固定维度的上下文向量完成信息交接。
 
-
+<img src="./images/Naive_Encoder_Decoder.jpeg" alt="Naive_Encoder_Decoder" style="zoom:40%;" />
 
 下面先拆解脚本中 Encoder-Decoder 相关代码，再对比它与前面单循环层 RNN 脚本的不同之处。
 
