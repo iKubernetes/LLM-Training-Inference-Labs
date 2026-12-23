@@ -188,7 +188,7 @@ $$
 如果有 $B$ 个等长样本组成一个 Batch，则张量形状为
 
 $$
-\operatorname{shape}(X_{\text{ids}})=(B,L)
+\mathrm{shape}(X_{\text{ids}})=(B,L)
 $$
 
 **Token ID 是否已经具有语义？**
