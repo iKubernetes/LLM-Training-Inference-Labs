@@ -39,6 +39,10 @@ raw/
 
 
 
+> 注意：首次克隆该仓库时，这些目录需要读者自行创建，并准备好相关的图片。
+
+
+
 ### 2. 当前项目是如何统一图像规格的
 
 `config.py` 脚本中，定义了如下参数。
@@ -158,6 +162,25 @@ python -c "import torch; print(torch.__version__, torch.cuda.is_available())"
 
 - 自动划分：分别放入 raw/0_no_cup 和 raw/1_cup，每类至少 3 张，仅适合相互独立的照片。运行 python scripts/split_dataset.py，按类随机复制到 data 下，约 8:1:1，保留原图。data 非空时拒绝覆盖。
 - 手工划分：直接填充 data/train、data/val、data/test 下各自的两个类别目录。连拍、视频帧和相同场景应按组放进同一集合，不运行自动划分。
+
+下图是“自动划分”在整体上的执行流程。
+
+```mermaid
+flowchart TD
+    A["创建 raw 分类目录(scripts/init_dirs.sh)"] --> B["放入正负样本图片"]
+    B --> C["执行 split_dataset.py"]
+    C --> D["自动创建 data 数据集目录"]
+    D --> E["划分训练集、验证集、测试集"]
+    E --> F["执行 check_dataset.py"]
+    F --> G{"检查通过？"}
+    G -->|是| H["执行 train.py"]
+    G -->|否| I["修复数据集问题"]
+    I --> F
+
+    style C fill:#fef3c7,stroke:#d97706
+    style F fill:#dbeafe,stroke:#2563eb
+    style H fill:#dcfce7,stroke:#16a34a
+```
 
 
 
