@@ -1,0 +1,9 @@
+torch>=2.6,<3
+torchvision>=0.21,<1
+gradio>=5.49,<6
+huggingface-hub<1
+pillow>=10,<12
+matplotlib>=3.8
+scikit-learn>=1.4
+numpy>=1.26
+httpx[socks]>=0.27,<1
