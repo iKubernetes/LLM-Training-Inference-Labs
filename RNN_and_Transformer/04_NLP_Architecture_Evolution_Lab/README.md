@@ -1278,7 +1278,7 @@ Target  马 哥 出 品 ， 必 属 精 品 。 <EOS>
 每个位置都预测下一个 Token，整段概率分解为
 
 ```math
-P(x_1,\ldots,x_T)=\prod_{t=1}^{T}P(x_t\mid x_{<t})
+P(x_1,\ldots,x_T)=\prod_{t=1}^{T}P(x_t\mid x_{1:t-1})
 ```
 
 ### 第 29 章　准备语言模型训练语料
