@@ -426,13 +426,12 @@ Classifier(
 #### 8.1 网络结构
 
 ```mermaid
-flowchart TD
- A["输入 B × 8"] --> B["Embedding 25 × 64"] --> C["输出 B × 8 × 64"]
-subgraph R["单层 LSTM"]
-D["t=1 D"] --> E["t=2 0"] --> F["…"] --> G["t=8 ?"]
-end
-C --> D
-G --> H["最终隐藏状态 B × 64"] --> I["Dropout 0.1"] --> J["Linear 64 → 10"] --> K["Logits B × 10"] --> L["CrossEntropyLoss"]
+graph TD
+    A["输入文本"] --> B["字符级分词"]
+    B --> C["Embedding"]
+    C --> D["Mean Pooling"]
+    D --> E["Linear"]
+    E --> F["正面或负面"]
 ```
 
 |阶段|训练时形状|
@@ -1505,7 +1504,7 @@ python scripts/compare.py --task language_modeling
 ```
 
 ```math
-\mathcal L=-\frac{1}{N}\sum_{t=1}^{N}\ln P_\theta(x_t\mid x_{<t})
+\mathcal L=-\frac{1}{N}\sum_{t=1}^{N}\ln P_\theta(x_t\mid x_{1:t-1})
 ```
 
 下表仅说明数学关系。
