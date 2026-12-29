@@ -246,7 +246,9 @@ flowchart LR
 
 这里尤其值得展示的是不同时间步隐藏状态的梯度。
 
-[ \left|\frac{\partial \mathcal{L}}{\partial h_t}\right|_2 ]
+```math
+\left\lVert \frac{\partial \mathcal{L}}{\partial h_t} \right\rVert_2
+```
 
 它可以帮助我们观察最终的损失信号能否有效地传播至较早的时间步。
 
@@ -432,7 +434,13 @@ Target:
 From MageEdu, Excellence Guaranteed.
 ```
 
-让模型学习 \[ P(Y\mid X) \]，即 \[ P(Y\mid X) = \prod_{t=1}^{T_y} P(y_t\mid y_{<t},X) \]，所有模型都围绕同一个条件生成目标展开。
+让模型学习条件概率 $P(Y\mid X)$。按概率链式法则展开可得
+
+```math
+P(Y\mid X) = \prod_{t=1}^{T_y} P(y_t\mid y_{<t},X)
+```
+
+所有模型都围绕同一个条件生成目标展开。
 
 ### 2. 推荐的数据集
 
@@ -551,11 +559,23 @@ flowchart TD
 
 保留 Encoder 每个时间步的隐藏状态。
 
-\[ H=(h_1,h_2,\ldots,h_{T_x}) \]
+```math
+H=(h_1,h_2,\ldots,h_{T_x})
+```
 
 Decoder 在生成每个目标 Token 时，重新计算当前所需要的上下文向量。
 
-\[ e_{t,i} = v_a^\top \tanh(W_ss_{t-1}+W_hh_i) \]\[ \alpha_{t,i} = \operatorname{softmax}_i(e_{t,i}) \]\[ c_t=\sum_i\alpha_{t,i}h_i \]
+```math
+e_{t,i} = v_a^\top \tanh(W_ss_{t-1}+W_hh_i)
+```
+
+```math
+\alpha_{t,i} = \operatorname{softmax}_i(e_{t,i})
+```
+
+```math
+c_t=\sum_i\alpha_{t,i}h_i
+```
 
 ```mermaid
 flowchart TD
@@ -608,10 +628,21 @@ flowchart TD
 
 | 注意力机制    | 打分函数                   | 特点             |
 | ------------- | -------------------------- | ---------------- |
-| Bahdanau      | \(v^\top\tanh(W_ss+W_hh)\) | 加性注意力       |
-| Luong Dot     | \(s^\top h\)               | 直接点积         |
-| Luong General | \(s^\top Wh\)              | 可学习的线性变换 |
-| Luong Concat  | \(v^\top\tanh(W[s;h])\)    | 拼接后非线性变换 |
+| Bahdanau      | vᵀ tanh(Wₛ s + Wₕ h) | 加性注意力       |
+| Luong Dot     | sᵀ h               | 直接点积         |
+| Luong General | sᵀ W h              | 可学习的线性变换 |
+| Luong Concat  | vᵀ tanh(W[s; h])    | 拼接后非线性变换 |
+
+四种打分函数的完整公式如下，其中 $s$ 表示解码器查询状态，$h$ 表示编码器隐藏状态。
+
+```math
+\begin{aligned}
+\text{Bahdanau}\quad & v^\top\tanh(W_ss+W_hh) \\
+\text{Luong Dot}\quad & s^\top h \\
+\text{Luong General}\quad & s^\top Wh \\
+\text{Luong Concat}\quad & v^\top\tanh(W[s;h])
+\end{aligned}
+```
 
 这里建议设计两种实验模式：
 
@@ -729,11 +760,15 @@ Target:
 
 所有模型学习相同的目标：
 
-\[ P(x_1,x_2,\ldots,x_T) = \prod_{t=1}^{T} P(x_t\mid x_{<t}) \]
+```math
+P(x_1,x_2,\ldots,x_T) = \prod_{t=1}^{T} P(x_t\mid x_{<t})
+```
 
 损失函数：
 
-\[ \mathcal{L} = -\frac{1}{T} \sum_{t=1}^{T} \log P_\theta(x_t\mid x_{<t}) \]
+```math
+\mathcal{L} = -\frac{1}{T} \sum_{t=1}^{T} \log P_\theta(x_t\mid x_{<t})
+```
 
 ### 2. 实验演进
 
@@ -859,7 +894,9 @@ flowchart TD
 
 困惑度（Perplexity，PPL）为：
 
-\[ \mathrm{PPL} = \exp\left( -\frac{1}{N} \sum_{t=1}^{N} \ln P_\theta(x_t\mid x_{<t}) \right) \]
+```math
+\mathrm{PPL} = \exp\left( -\frac{1}{N} \sum_{t=1}^{N} \ln P_\theta(x_t\mid x_{<t}) \right)
+```
 
 在相同测试语料、相同 Tokenizer 和相同评估协议下，通常 PPL 越低越好。不同 Tokenizer 下的 PPL 不宜直接比较。
 
@@ -992,6 +1029,8 @@ max_training_minutes: 30
 
 最终报告建议给出均值和标准差：
 
-\[ \text{Score}=\mu\pm\sigma \]
+```math
+\text{Score}=\mu\pm\sigma
+```
 
 这样才能避免将某一次随机初始化带来的优势误判为架构优势。
