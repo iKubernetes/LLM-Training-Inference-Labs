@@ -1,0 +1,5 @@
+layers: 1
+limit: 64
+model: luong_dot
+task: translation
+width: 64

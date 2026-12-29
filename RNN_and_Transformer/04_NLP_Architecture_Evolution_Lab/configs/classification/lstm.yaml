@@ -1,0 +1,5 @@
+layers: 1
+limit: 64
+model: lstm
+task: classification
+width: 64

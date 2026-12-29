@@ -1,0 +1,5 @@
+layers: 1
+limit: 64
+model: rnn
+task: language_modeling
+width: 64

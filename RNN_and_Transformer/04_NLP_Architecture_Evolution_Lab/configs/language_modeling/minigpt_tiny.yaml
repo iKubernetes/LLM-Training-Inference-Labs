@@ -1,0 +1,5 @@
+layers: 2
+limit: 128
+model: minigpt_tiny
+task: language_modeling
+width: 128

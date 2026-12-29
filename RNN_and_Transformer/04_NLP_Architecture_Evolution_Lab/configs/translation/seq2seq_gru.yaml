@@ -1,0 +1,5 @@
+layers: 1
+limit: 64
+model: seq2seq_gru
+task: translation
+width: 64

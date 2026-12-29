@@ -1,0 +1,5 @@
+layers: 8
+limit: 512
+model: minigpt_medium
+task: language_modeling
+width: 512

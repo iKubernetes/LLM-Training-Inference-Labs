@@ -1,0 +1,5 @@
+layers: 1
+limit: 64
+model: birnn
+task: classification
+width: 64
