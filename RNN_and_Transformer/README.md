@@ -437,10 +437,10 @@ From MageEdu, Excellence Guaranteed.
 让模型学习条件概率 $P(Y\mid X)$。按概率链式法则展开可得
 
 ```math
-P(Y\mid X) = \prod_{t=1}^{T_y} P(y_t\mid y_{<t},X)
+P(Y\mid X) = \prod_{t=1}^{T_y} P(y_t\mid y_{1:t-1},X)
 ```
 
-所有模型都围绕同一个条件生成目标展开。
+其中，$y_{1:t-1}$ 表示第 $t$ 步之前的全部目标 Token。当 $t=1$ 时，目标前缀为空。所有模型都围绕同一个条件生成目标展开。
 
 ### 2. 推荐的数据集
 
@@ -570,7 +570,7 @@ e_{t,i} = v_a^\top \tanh(W_ss_{t-1}+W_hh_i)
 ```
 
 ```math
-\alpha_{t,i} = \operatorname{softmax}_i(e_{t,i})
+\alpha_{t,i} = \frac{\exp(e_{t,i})}{\sum_{j=1}^{T_x}\exp(e_{t,j})}
 ```
 
 ```math
@@ -758,16 +758,16 @@ Target:
 马 哥 出 品 ， 必 属 精 品 。 <EOS>
 ```
 
-所有模型学习相同的目标：
+用 $x_{1:t-1}$ 表示前 $t-1$ 个 Token，约定 $t=1$ 时前缀为空。所有模型学习相同的目标：
 
 ```math
-P(x_1,x_2,\ldots,x_T) = \prod_{t=1}^{T} P(x_t\mid x_{<t})
+P(x_1,x_2,\ldots,x_T) = \prod_{t=1}^{T} P(x_t\mid x_{1:t-1})
 ```
 
 损失函数：
 
 ```math
-\mathcal{L} = -\frac{1}{T} \sum_{t=1}^{T} \log P_\theta(x_t\mid x_{<t})
+\mathcal{L} = -\frac{1}{T} \sum_{t=1}^{T} \log P_\theta(x_t\mid x_{1:t-1})
 ```
 
 ### 2. 实验演进
@@ -895,7 +895,7 @@ flowchart TD
 困惑度（Perplexity，PPL）为：
 
 ```math
-\mathrm{PPL} = \exp\left( -\frac{1}{N} \sum_{t=1}^{N} \ln P_\theta(x_t\mid x_{<t}) \right)
+\mathrm{PPL} = \exp\left( -\frac{1}{N} \sum_{t=1}^{N} \ln P_\theta(x_t\mid x_{1:t-1}) \right)
 ```
 
 在相同测试语料、相同 Tokenizer 和相同评估协议下，通常 PPL 越低越好。不同 Tokenizer 下的 PPL 不宜直接比较。
